@@ -1,33 +1,12 @@
 "use client";
 
 import React, { useState } from "react";
-import { ArrowRight, Loader2 } from "lucide-react";
+import { Loader2 } from "lucide-react";
 import type { ProgressMap, UserProfile } from "@/types/syllabus";
 import { useStudyProgress } from "@/components/StudyProgressProvider";
 import { ThemeToggle } from "@/components/ThemeToggle";
 
 type Mode = "create" | "login";
-
-const SYLLABUS_BREAKDOWN = [
-  {
-    color: "var(--accent-sec1)",
-    label: "Section I · Computing Core",
-    meta: "10 subjects · 204 topics · 75% Part A",
-    weight: "75%",
-  },
-  {
-    color: "var(--accent-sec2)",
-    label: "Section II · BS CS Domain Core",
-    meta: "3 subjects · 48 topics · 25% Part A",
-    weight: "25%",
-  },
-  {
-    color: "var(--accent-partb)",
-    label: "Part B · Prompt-Writing Task",
-    meta: "100 marks · C1–C5 rubric · separate",
-    weight: "30m",
-  },
-];
 
 export function ProfileGate() {
   const { setSession, dbConfigured } = useStudyProgress();
@@ -46,7 +25,7 @@ export function ProfileGate() {
     setErrorCode(null);
 
     if (mode === "create" && !name.trim()) {
-      setError("Enter your name to get started.");
+      setError("Enter your name.");
       return;
     }
     if (!/^[a-z0-9_.-]{2,30}$/.test(normalized)) {
@@ -75,14 +54,14 @@ export function ProfileGate() {
       };
 
       if (!res.ok || !data.user) {
-        setError(data.error ?? "Something went wrong. Please try again.");
+        setError(data.error ?? "Something went wrong.");
         setErrorCode(data.code ?? null);
         return;
       }
 
       setSession(data.user, data.progress ?? {});
     } catch {
-      setError("Network error. Please try again.");
+      setError("Network error. Try again.");
     } finally {
       setSubmitting(false);
     }
@@ -96,382 +75,191 @@ export function ProfileGate() {
 
   return (
     <div
-      className="grid min-h-screen grid-cols-1 lg:grid-cols-12"
+      className="flex min-h-screen flex-col px-5 py-6"
       style={{
         backgroundColor: "var(--bg-canvas)",
         color: "var(--text-primary)",
       }}
     >
-      {/* Left Architectural Panel (Desktop) */}
-      <aside
-        className="bg-dot-grid relative hidden flex-col justify-between p-10 lg:col-span-7 lg:flex xl:p-14"
-        style={{ borderRight: "1px solid var(--border-subtle)" }}
-      >
-        {/* Top brand */}
-        <div className="flex items-center gap-2.5">
-          <span
-            className="text-sm font-bold tracking-tight"
-            style={{ color: "var(--text-primary)" }}
-          >
-            NSCT 2027
-          </span>
-          <span
-            className="rounded px-1.5 py-0.5 font-mono text-[10px] font-medium"
-            style={{
-              backgroundColor: "var(--bg-surface)",
-              border: "1px solid var(--border-subtle)",
-              color: "var(--text-muted)",
-            }}
-          >
-            BS CS
-          </span>
-        </div>
+      <div className="flex justify-end">
+        <ThemeToggle compact />
+      </div>
 
-        {/* Centerpiece Copy + Breakdown */}
-        <div className="my-auto max-w-lg space-y-10 py-10">
-          <div className="space-y-4">
-            <p
-              className="font-mono text-[11px] font-medium uppercase tracking-[0.16em]"
-              style={{ color: "var(--text-muted)" }}
-            >
-              Official HEC Syllabus · 2027
-            </p>
-            <h1
-              className="text-4xl font-bold leading-[1.08] tracking-tight xl:text-[52px]"
-              style={{ color: "var(--text-primary)" }}
-            >
-              Study fast.
-              <br />
-              Track everything.
-            </h1>
-            <p
-              className="max-w-md text-[15px] leading-relaxed"
-              style={{ color: "var(--text-secondary)" }}
-            >
-              All 13 BS CS courses, 262 verified short revision videos, and a
-              live name-only study race.
-            </p>
-          </div>
-
-          {/* Hairline Syllabus Breakdown */}
-          <div
-            className="overflow-hidden rounded-xl"
-            style={{
-              backgroundColor: "var(--bg-surface)",
-              border: "1px solid var(--border-subtle)",
-            }}
-          >
-            {SYLLABUS_BREAKDOWN.map((row, idx) => (
-              <div
-                key={row.label}
-                className="flex items-center justify-between gap-4 px-4 py-3.5"
-                style={{
-                  borderTop: idx > 0 ? "1px solid var(--border-subtle)" : "none",
-                }}
-              >
-                <div className="flex min-w-0 items-center gap-3">
-                  <span
-                    className="h-2 w-2 shrink-0 rounded-full"
-                    style={{ backgroundColor: row.color }}
-                  />
-                  <div className="min-w-0">
-                    <div
-                      className="truncate text-[13px] font-semibold tracking-tight"
-                      style={{ color: "var(--text-primary)" }}
-                    >
-                      {row.label}
-                    </div>
-                    <div
-                      className="truncate text-[11.5px]"
-                      style={{ color: "var(--text-muted)" }}
-                    >
-                      {row.meta}
-                    </div>
-                  </div>
-                </div>
-                <span
-                  className="shrink-0 font-mono text-xs font-semibold tabular-nums"
-                  style={{ color: "var(--text-secondary)" }}
-                >
-                  {row.weight}
-                </span>
-              </div>
-            ))}
-          </div>
-        </div>
-
-        {/* Bottom Quiet Meta */}
-        <div
-          className="font-mono text-[11px]"
+      <main className="mx-auto my-auto w-full max-w-[340px] pb-16">
+        <p
+          className="font-mono text-[11px] font-medium uppercase tracking-wider"
           style={{ color: "var(--text-muted)" }}
         >
-          262 verified YouTube videos · Instant cloud sync · No passwords
-        </div>
-      </aside>
+          NSCT 2027 · BS CS
+        </p>
 
-      {/* Right Entry Panel */}
-      <main
-        className="flex flex-col justify-between px-5 py-5 sm:px-8 lg:col-span-5 lg:px-10"
-        style={{ backgroundColor: "var(--bg-surface)" }}
-      >
-        {/* Top bar: Mobile brand + ThemeToggle */}
-        <div className="flex items-center justify-between">
-          <div className="flex items-center gap-2 lg:invisible">
-            <span className="text-sm font-bold tracking-tight">NSCT 2027</span>
-            <span
-              className="rounded px-1.5 py-0.5 font-mono text-[10px] font-medium"
-              style={{
-                backgroundColor: "var(--bg-subtle)",
-                color: "var(--text-muted)",
-              }}
-            >
-              BS CS
-            </span>
-          </div>
-          <ThemeToggle compact />
-        </div>
+        <h1
+          className="mt-3 text-xl font-semibold tracking-tight"
+          style={{ color: "var(--text-primary)" }}
+        >
+          {mode === "create" ? "Get started" : "Sign in"}
+        </h1>
+        <p
+          className="mt-1 text-[13px]"
+          style={{ color: "var(--text-secondary)" }}
+        >
+          {mode === "create"
+            ? "Enter your name and pick a username. No password."
+            : "Enter your username to load your progress."}
+        </p>
 
-        {/* Centered Form */}
-        <div className="fade-slide-in mx-auto my-auto w-full max-w-[360px] py-10">
-          <div className="space-y-1.5">
-            <h2
-              className="text-2xl font-bold tracking-tight"
-              style={{ color: "var(--text-primary)" }}
-            >
-              {mode === "create" ? "Create your profile" : "Welcome back"}
-            </h2>
-            <p className="text-[13px]" style={{ color: "var(--text-secondary)" }}>
-              {mode === "create"
-                ? "Enter your name and pick a username to start tracking."
-                : "Enter your username to pick up where you left off."}
-            </p>
-          </div>
-
-          {/* Segmented Switcher */}
-          <div
-            className="mt-6 grid grid-cols-2 rounded-lg p-1 text-xs font-medium"
-            style={{
-              backgroundColor: "var(--bg-subtle)",
-              border: "1px solid var(--border-subtle)",
-            }}
-          >
-            <button
-              type="button"
-              onClick={() => switchMode("create")}
-              className="pressable rounded-md py-1.5 transition-colors"
-              style={
-                mode === "create"
-                  ? {
-                      backgroundColor: "var(--bg-surface)",
-                      color: "var(--text-primary)",
-                      boxShadow: "0 1px 2px rgba(0,0,0,0.08)",
-                    }
-                  : { color: "var(--text-muted)" }
-              }
-            >
-              Create profile
-            </button>
-            <button
-              type="button"
-              onClick={() => switchMode("login")}
-              className="pressable rounded-md py-1.5 transition-colors"
-              style={
-                mode === "login"
-                  ? {
-                      backgroundColor: "var(--bg-surface)",
-                      color: "var(--text-primary)",
-                      boxShadow: "0 1px 2px rgba(0,0,0,0.08)",
-                    }
-                  : { color: "var(--text-muted)" }
-              }
-            >
-              Sign in
-            </button>
-          </div>
-
-          <form onSubmit={handleSubmit} className="mt-5 space-y-4">
-            {mode === "create" && (
-              <div className="space-y-1.5">
-                <label
-                  htmlFor="profile-name"
-                  className="block text-xs font-medium"
-                  style={{ color: "var(--text-secondary)" }}
-                >
-                  Display name
-                </label>
-                <input
-                  id="profile-name"
-                  type="text"
-                  autoFocus
-                  autoComplete="name"
-                  maxLength={60}
-                  value={name}
-                  onChange={(e) => setName(e.target.value)}
-                  placeholder="Hussnain Ahmad"
-                  className="h-11 w-full rounded-lg px-3.5 text-sm outline-none transition-colors focus:border-[var(--text-primary)]"
-                  style={{
-                    backgroundColor: "var(--bg-canvas)",
-                    border: "1px solid var(--border-strong)",
-                    color: "var(--text-primary)",
-                  }}
-                />
-              </div>
-            )}
-
+        <form onSubmit={handleSubmit} className="mt-6 space-y-4">
+          {mode === "create" && (
             <div className="space-y-1.5">
               <label
-                htmlFor="profile-username"
+                htmlFor="profile-name"
                 className="block text-xs font-medium"
                 style={{ color: "var(--text-secondary)" }}
               >
-                Username
+                Name
               </label>
-              <div
-                className="flex h-11 items-center rounded-lg px-3.5 transition-colors focus-within:border-[var(--text-primary)]"
+              <input
+                id="profile-name"
+                type="text"
+                autoFocus
+                autoComplete="name"
+                maxLength={60}
+                value={name}
+                onChange={(e) => setName(e.target.value)}
+                placeholder="Hussnain"
+                className="h-10 w-full rounded-md px-3 text-sm outline-none transition-colors focus:border-[var(--text-primary)]"
                 style={{
-                  backgroundColor: "var(--bg-canvas)",
+                  backgroundColor: "var(--bg-surface)",
                   border: "1px solid var(--border-strong)",
+                  color: "var(--text-primary)",
                 }}
-              >
-                <span
-                  className="select-none font-mono text-sm"
-                  style={{ color: "var(--text-muted)" }}
-                >
-                  @
-                </span>
-                <input
-                  id="profile-username"
-                  type="text"
-                  autoFocus={mode === "login"}
-                  autoComplete="username"
-                  autoCapitalize="none"
-                  spellCheck={false}
-                  maxLength={30}
-                  value={username}
-                  onChange={(e) =>
-                    setUsername(e.target.value.replace(/\s+/g, "").toLowerCase())
-                  }
-                  placeholder="hussnain"
-                  className="h-full w-full bg-transparent pl-1.5 font-mono text-sm outline-none"
-                  style={{ color: "var(--text-primary)" }}
-                />
-              </div>
-              {mode === "create" && (
-                <p className="text-[11px]" style={{ color: "var(--text-muted)" }}>
-                  Kept private — only your display name appears in the Study Race.
-                </p>
-              )}
+              />
             </div>
+          )}
 
-            {error && (
-              <div
-                className="fade-slide-in space-y-1.5 rounded-lg px-3.5 py-2.5 text-xs"
-                style={{
-                  backgroundColor: "var(--accent-danger-soft)",
-                  border: "1px solid var(--accent-danger-border)",
-                  color: "var(--accent-danger)",
-                }}
-              >
-                <div>{error}</div>
-                {errorCode === "USERNAME_TAKEN" && (
-                  <button
-                    type="button"
-                    onClick={() => switchMode("login")}
-                    className="font-semibold underline"
-                  >
-                    Sign in with @{normalized} instead
-                  </button>
-                )}
-                {errorCode === "USER_NOT_FOUND" && (
-                  <button
-                    type="button"
-                    onClick={() => switchMode("create")}
-                    className="font-semibold underline"
-                  >
-                    Create a profile with @{normalized}
-                  </button>
-                )}
-              </div>
-            )}
-
-            {!dbConfigured && (
-              <p
-                className="rounded-lg px-3.5 py-2.5 text-[11px]"
-                style={{
-                  backgroundColor: "var(--accent-partb-soft)",
-                  border: "1px solid var(--accent-partb-border)",
-                  color: "var(--accent-partb-text)",
-                }}
-              >
-                Database not configured. Add <code className="font-mono">MONGODB_URI</code> to{" "}
-                <code className="font-mono">.env.local</code>.
-              </p>
-            )}
-
-            <button
-              type="submit"
-              disabled={submitting || !dbConfigured}
-              className="pressable inline-flex h-11 w-full items-center justify-center gap-2 rounded-lg px-4 text-[13px] font-semibold disabled:opacity-50"
+          <div className="space-y-1.5">
+            <label
+              htmlFor="profile-username"
+              className="block text-xs font-medium"
+              style={{ color: "var(--text-secondary)" }}
+            >
+              Username
+            </label>
+            <div
+              className="flex h-10 items-center rounded-md px-3 transition-colors focus-within:border-[var(--text-primary)]"
               style={{
-                backgroundColor: "var(--text-primary)",
-                color: "var(--bg-surface)",
+                backgroundColor: "var(--bg-surface)",
+                border: "1px solid var(--border-strong)",
               }}
             >
-              {submitting ? (
-                <>
-                  <Loader2 className="h-4 w-4 animate-spin" />
-                  {mode === "create" ? "Creating profile…" : "Signing in…"}
-                </>
-              ) : (
-                <>
-                  {mode === "create" ? "Start studying" : "Continue"}
-                  <ArrowRight className="h-4 w-4" />
-                </>
-              )}
-            </button>
-          </form>
+              <span
+                className="select-none font-mono text-sm"
+                style={{ color: "var(--text-muted)" }}
+              >
+                @
+              </span>
+              <input
+                id="profile-username"
+                key={mode}
+                type="text"
+                autoFocus={mode === "login"}
+                autoComplete="username"
+                autoCapitalize="none"
+                spellCheck={false}
+                maxLength={30}
+                value={username}
+                onChange={(e) =>
+                  setUsername(e.target.value.replace(/\s+/g, "").toLowerCase())
+                }
+                placeholder="hussnain"
+                className="h-full w-full bg-transparent pl-1 font-mono text-sm outline-none"
+                style={{ color: "var(--text-primary)" }}
+              />
+            </div>
+            {mode === "create" && (
+              <p className="text-[11px]" style={{ color: "var(--text-muted)" }}>
+                Only your name shows in the race.
+              </p>
+            )}
+          </div>
 
-          <p
-            className="mt-5 text-center text-xs"
-            style={{ color: "var(--text-muted)" }}
-          >
-            {mode === "create" ? (
-              <>
-                Already have a username?{" "}
+          {error && (
+            <div
+              className="space-y-1 rounded-md px-3 py-2 text-xs"
+              style={{
+                backgroundColor: "var(--accent-danger-soft)",
+                border: "1px solid var(--accent-danger-border)",
+                color: "var(--accent-danger)",
+              }}
+            >
+              <p>{error}</p>
+              {errorCode === "USERNAME_TAKEN" && (
                 <button
                   type="button"
                   onClick={() => switchMode("login")}
-                  className="font-medium underline-offset-2 hover:underline"
-                  style={{ color: "var(--text-primary)" }}
+                  className="font-medium underline"
                 >
-                  Sign in
+                  Sign in with @{normalized}
                 </button>
-              </>
-            ) : (
-              <>
-                New here?{" "}
+              )}
+              {errorCode === "USER_NOT_FOUND" && (
                 <button
                   type="button"
                   onClick={() => switchMode("create")}
-                  className="font-medium underline-offset-2 hover:underline"
-                  style={{ color: "var(--text-primary)" }}
+                  className="font-medium underline"
                 >
-                  Create profile
+                  Create a profile with @{normalized}
                 </button>
-              </>
-            )}
-          </p>
-        </div>
+              )}
+            </div>
+          )}
 
-        {/* Footer note + compact mobile syllabus summary */}
-        <div
-          className="space-y-2 text-center text-[11px]"
-          style={{ color: "var(--text-muted)" }}
-        >
-          <p className="font-mono lg:hidden">
-            13 courses · 262 verified videos · Name-only race
-          </p>
-          <p>Stays signed in — log out anytime.</p>
+          {!dbConfigured && (
+            <p
+              className="rounded-md px-3 py-2 text-[11px]"
+              style={{
+                backgroundColor: "var(--accent-partb-soft)",
+                border: "1px solid var(--accent-partb-border)",
+                color: "var(--accent-partb-text)",
+              }}
+            >
+              Set <code className="font-mono">MONGODB_URI</code> in{" "}
+              <code className="font-mono">.env.local</code> first.
+            </p>
+          )}
+
+          <button
+            type="submit"
+            disabled={submitting || !dbConfigured}
+            className="pressable inline-flex h-10 w-full items-center justify-center gap-2 rounded-md text-[13px] font-medium disabled:opacity-50"
+            style={{
+              backgroundColor: "var(--text-primary)",
+              color: "var(--bg-surface)",
+            }}
+          >
+            {submitting && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
+            {mode === "create" ? "Continue" : "Open dashboard"}
+          </button>
+        </form>
+
+        <div className="mt-5 text-[12.5px]" style={{ color: "var(--text-muted)" }}>
+          {mode === "create" ? (
+            <button
+              type="button"
+              onClick={() => switchMode("login")}
+              className="underline-offset-2 transition-colors hover:text-[var(--text-primary)] hover:underline"
+            >
+              Already have a username?
+            </button>
+          ) : (
+            <button
+              type="button"
+              onClick={() => switchMode("create")}
+              className="underline-offset-2 transition-colors hover:text-[var(--text-primary)] hover:underline"
+            >
+              New here? Create a profile
+            </button>
+          )}
         </div>
       </main>
     </div>
