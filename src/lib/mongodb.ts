@@ -40,7 +40,7 @@ export async function getMongoClient(): Promise<MongoClient> {
   if (!globalThis._nsctMongoClientPromise || globalThis._nsctMongoUri !== uri) {
     const client = new MongoClient(uri, {
       maxPoolSize: 10,
-      minPoolSize: 0,
+      minPoolSize: 1,
       serverSelectionTimeoutMS: 6000,
       connectTimeoutMS: 6000,
     });

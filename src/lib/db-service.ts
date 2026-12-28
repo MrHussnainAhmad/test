@@ -17,7 +17,12 @@ import type {
   UserProfile,
   VideoRecord,
 } from "@/types/syllabus";
-import { getDb, getDatabaseName, isDatabaseConfigured } from "@/lib/mongodb";
+import {
+  getDb,
+  getDatabaseName,
+  getMongoClient,
+  isDatabaseConfigured,
+} from "@/lib/mongodb";
 import { getAllVideos, getVideoMap } from "@/lib/videos-data";
 import {
   COLLECTIONS,
@@ -35,29 +40,6 @@ export class UsernameTakenError extends Error {
     super(`Username "@${username}" is already taken.`);
     this.name = "UsernameTakenError";
   }
-}
-
-declare global {
-  // eslint-disable-next-line no-var
-  var _nsctSeedPromise: Promise<void> | undefined;
-  // eslint-disable-next-line no-var
-  var _nsctSeededDbKey: string | undefined;
-}
-
-export async function ensureSeeded(db: Db): Promise<void> {
-  const key = `${process.env.MONGODB_URI ?? ""}::${db.databaseName}`;
-  if (globalThis._nsctSeededDbKey === key && globalThis._nsctSeedPromise) {
-    return globalThis._nsctSeedPromise;
-  }
-  globalThis._nsctSeededDbKey = key;
-  globalThis._nsctSeedPromise = seedDatabase(db)
-    .then(() => undefined)
-    .catch((err) => {
-      globalThis._nsctSeedPromise = undefined;
-      globalThis._nsctSeededDbKey = undefined;
-      throw err;
-    });
-  return globalThis._nsctSeedPromise;
 }
 
 export async function getUserByUsername(
@@ -92,8 +74,6 @@ export async function createUser(
   }
 
   const db = await getDb();
-  await ensureSeeded(db);
-
   const now = new Date();
   try {
     await db.collection(COLLECTIONS.users).insertOne({
@@ -123,17 +103,13 @@ export async function findUserAndProgress(
   if (!isValidUsername(username)) return null;
 
   const db = await getDb();
-  await ensureSeeded(db);
-
-  const user = await getUserByUsername(db, username);
+  // Single parallel round trip instead of two sequential Atlas calls
+  const [user, progress] = await Promise.all([
+    getUserByUsername(db, username),
+    getProgressMapFromDb(db, username),
+  ]);
   if (!user) return null;
 
-  void db
-    .collection(COLLECTIONS.users)
-    .updateOne({ username }, { $set: { lastActiveAt: new Date() } })
-    .catch(() => undefined);
-
-  const progress = await getProgressMapFromDb(db, username);
   return { user, progress };
 }
 
@@ -187,20 +163,23 @@ export async function getInitialDashboardData(
     };
   }
 
+  // Warm the Atlas connection pool in background while user types on login page
+  if (!username) {
+    void getMongoClient().catch(() => undefined);
+    return {
+      user: null,
+      progress: {},
+      dbConfigured: true,
+      dbError: null,
+    };
+  }
+
   try {
     const db = await getDb();
-    await ensureSeeded(db);
-
-    if (!username) {
-      return {
-        user: null,
-        progress: {},
-        dbConfigured: true,
-        dbError: null,
-      };
-    }
-
-    const user = await getUserByUsername(db, username);
+    const [user, progress] = await Promise.all([
+      getUserByUsername(db, username),
+      getProgressMapFromDb(db, username),
+    ]);
     if (!user) {
       return {
         user: null,
@@ -210,7 +189,6 @@ export async function getInitialDashboardData(
       };
     }
 
-    const progress = await getProgressMapFromDb(db, username);
     return {
       user,
       progress,
@@ -234,8 +212,6 @@ export async function bulkUpdateProgress(
   updates: ProgressUpdateInput[]
 ): Promise<{ updated: number; updatedAt: string }> {
   const db = await getDb();
-  await ensureSeeded(db);
-
   const now = new Date();
   const ops = buildProgressBulkOps(username, updates, now);
 
@@ -252,8 +228,6 @@ export async function resetProgressInDb(
   scope: string
 ): Promise<number> {
   const db = await getDb();
-  await ensureSeeded(db);
-
   const filter = getResetFilter(username, scope);
   const res = await db.collection(COLLECTIONS.progress).deleteMany(filter);
   return res.deletedCount;
@@ -269,7 +243,6 @@ export async function getVideoByTopicId(
   if (isDatabaseConfigured()) {
     try {
       const db = await getDb();
-      await ensureSeeded(db);
       const doc = await db
         .collection(COLLECTIONS.videos)
         .findOne({ topicId }, { projection: { _id: 0, updatedAt: 0 } });
@@ -308,8 +281,6 @@ export async function getRaceLeaderboard(
   if (!isDatabaseConfigured()) return [];
 
   const db = await getDb();
-  await ensureSeeded(db);
-
   const [users, agg] = await Promise.all([
     db
       .collection(COLLECTIONS.users)
@@ -380,7 +351,6 @@ export async function getRaceLeaderboard(
       };
     });
 
-  // Sort by technical topics completed desc, then Part B desc, then name asc
   computed.sort((a, b) => {
     if (b.completedTopics !== a.completedTopics) {
       return b.completedTopics - a.completedTopics;
@@ -419,7 +389,6 @@ export async function getHealthStatus() {
   try {
     const db = await getDb();
     await db.command({ ping: 1 });
-    await ensureSeeded(db);
     const [users, subjects, topics, videos] = await Promise.all([
       db.collection(COLLECTIONS.users).countDocuments(),
       db.collection(COLLECTIONS.subjects).countDocuments(),
