@@ -2,13 +2,18 @@ import "server-only";
 import type { Db } from "mongodb";
 import {
   ALL_TOPICS,
+  PART_B_TOPICS,
+  SECTION_1_TOPICS,
+  SECTION_2_TOPICS,
   SUBJECTS,
+  TECHNICAL_TOPICS,
   TOPIC_BY_ID,
   VALID_TOPIC_IDS,
 } from "@/data/syllabus";
 import type {
   DashboardInitialData,
   ProgressMap,
+  RaceEntry,
   UserProfile,
   VideoRecord,
 } from "@/types/syllabus";
@@ -295,6 +300,102 @@ export async function getVideoByTopicId(
     description: null,
     verifiedAt: null,
   };
+}
+
+export async function getRaceLeaderboard(
+  currentUsername: string | null
+): Promise<RaceEntry[]> {
+  if (!isDatabaseConfigured()) return [];
+
+  const db = await getDb();
+  await ensureSeeded(db);
+
+  const [users, agg] = await Promise.all([
+    db
+      .collection(COLLECTIONS.users)
+      .find({}, { projection: { _id: 0, username: 1, name: 1 } })
+      .toArray(),
+    db
+      .collection(COLLECTIONS.progress)
+      .aggregate([
+        { $match: { completed: true } },
+        {
+          $group: {
+            _id: { username: "$username", section: "$section" },
+            count: { $sum: 1 },
+          },
+        },
+      ])
+      .toArray(),
+  ]);
+
+  const countsByUser = new Map<
+    string,
+    { sec1: number; sec2: number; partB: number }
+  >();
+
+  for (const row of agg) {
+    const id = row._id as { username?: unknown; section?: unknown } | null;
+    if (!id || typeof id.username !== "string" || typeof id.section !== "string") {
+      continue;
+    }
+    const bucket = countsByUser.get(id.username) ?? {
+      sec1: 0,
+      sec2: 0,
+      partB: 0,
+    };
+    const count = typeof row.count === "number" ? row.count : 0;
+    if (id.section === "section-1") bucket.sec1 += count;
+    else if (id.section === "section-2") bucket.sec2 += count;
+    else if (id.section === "part-b") bucket.partB += count;
+    countsByUser.set(id.username, bucket);
+  }
+
+  const sec1Total = SECTION_1_TOPICS.length;
+  const sec2Total = SECTION_2_TOPICS.length;
+  const techTotal = TECHNICAL_TOPICS.length;
+  const partBTotal = PART_B_TOPICS.length;
+  const pct = (done: number, total: number) =>
+    total === 0 ? 0 : Math.round((done / total) * 100);
+
+  const computed = users
+    .filter(
+      (u) => typeof u.username === "string" && typeof u.name === "string"
+    )
+    .map((u) => {
+      const uname = u.username as string;
+      const b = countsByUser.get(uname) ?? { sec1: 0, sec2: 0, partB: 0 };
+      const completedTopics = b.sec1 + b.sec2;
+      return {
+        name: u.name as string,
+        isYou: currentUsername !== null && uname === currentUsername,
+        completedTopics,
+        totalTopics: techTotal,
+        overallPct: pct(completedTopics, techTotal),
+        section1Pct: pct(b.sec1, sec1Total),
+        section2Pct: pct(b.sec2, sec2Total),
+        partBCompleted: b.partB,
+        partBTotal,
+        partBPct: pct(b.partB, partBTotal),
+      };
+    });
+
+  // Sort by technical topics completed desc, then Part B desc, then name asc
+  computed.sort((a, b) => {
+    if (b.completedTopics !== a.completedTopics) {
+      return b.completedTopics - a.completedTopics;
+    }
+    if (b.partBCompleted !== a.partBCompleted) {
+      return b.partBCompleted - a.partBCompleted;
+    }
+    return a.name.localeCompare(b.name);
+  });
+
+  // Never include `username` in the returned payload
+  return computed.map((item, idx) => ({
+    rank: idx + 1,
+    ...item,
+  }));
 }
 
 export async function getHealthStatus() {

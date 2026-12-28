@@ -192,6 +192,16 @@ export function DashboardClient({ videoLinks }: DashboardClientProps) {
               >
                 HEC NSCT 2027 · BS CS
               </span>
+              <Link
+                href="/race"
+                className="inline-flex items-center gap-1 rounded-full px-2 py-0.5 font-mono text-[10px] font-medium transition-colors hover:bg-[var(--bg-subtle)]"
+                style={{
+                  border: "1px solid var(--border-subtle)",
+                  color: "var(--text-secondary)",
+                }}
+              >
+                Race →
+              </Link>
               {sessionCompletedCount > 0 && (
                 <span
                   className="fade-slide-in inline-flex items-center gap-1 rounded-full px-2 py-0.5 font-mono text-[10px] font-semibold tabular-nums"

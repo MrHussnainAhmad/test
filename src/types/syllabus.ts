@@ -72,6 +72,20 @@ export interface UserProfile {
   name: string;
 }
 
+export interface RaceEntry {
+  rank: number;
+  name: string;
+  isYou: boolean;
+  completedTopics: number;
+  totalTopics: number;
+  overallPct: number;
+  section1Pct: number;
+  section2Pct: number;
+  partBCompleted: number;
+  partBTotal: number;
+  partBPct: number;
+}
+
 export type ProgressMap = Record<string, ProgressEntry>;
 
 export interface DashboardInitialData {

@@ -11,6 +11,7 @@ import {
   PenTool,
   RotateCcw,
   Search,
+  Trophy,
   X,
 } from "lucide-react";
 import {
@@ -107,6 +108,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 
   const mobileTitle = (() => {
     if (pathname === "/") return "NSCT 2027";
+    if (pathname === "/race") return "Study Race";
     if (pathname === "/part-b") return "Part B";
     const slug = pathname.split("/subjects/")[1];
     return slug ? (SUBJECT_BY_SLUG[slug]?.shortName ?? "Subject") : "NSCT 2027";
@@ -186,31 +188,52 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         className="flex-1 space-y-5 overflow-y-auto px-2 py-2"
         aria-label="Syllabus navigation"
       >
-        {/* Overview */}
-        <Link
-          href="/"
-          onClick={() => setMobileOpen(false)}
-          className="flex items-center justify-between rounded-md px-2 py-1.5 text-[12.5px] font-medium transition-colors"
-          style={
-            pathname === "/"
-              ? {
-                  backgroundColor: "var(--bg-subtle)",
-                  color: "var(--text-primary)",
-                }
-              : { color: "var(--text-secondary)" }
-          }
-        >
-          <span className="flex items-center gap-2">
-            <LayoutGrid className="h-3.5 w-3.5" style={{ color: "var(--text-muted)" }} />
-            Overview
-          </span>
-          <span
-            className="font-mono text-[11px] tabular-nums"
-            style={{ color: "var(--text-muted)" }}
+        {/* Overview & Race */}
+        <div className="space-y-0.5">
+          <Link
+            href="/"
+            onClick={() => setMobileOpen(false)}
+            className="flex items-center justify-between rounded-md px-2 py-1.5 text-[12.5px] font-medium transition-colors"
+            style={
+              pathname === "/"
+                ? {
+                    backgroundColor: "var(--bg-subtle)",
+                    color: "var(--text-primary)",
+                  }
+                : { color: "var(--text-secondary)" }
+            }
           >
-            {stats.overallPct}%
-          </span>
-        </Link>
+            <span className="flex items-center gap-2">
+              <LayoutGrid className="h-3.5 w-3.5" style={{ color: "var(--text-muted)" }} />
+              Overview
+            </span>
+            <span
+              className="font-mono text-[11px] tabular-nums"
+              style={{ color: "var(--text-muted)" }}
+            >
+              {stats.overallPct}%
+            </span>
+          </Link>
+
+          <Link
+            href="/race"
+            onClick={() => setMobileOpen(false)}
+            className="flex items-center justify-between rounded-md px-2 py-1.5 text-[12.5px] font-medium transition-colors hover:bg-[var(--bg-subtle)]"
+            style={
+              pathname === "/race"
+                ? {
+                    backgroundColor: "var(--bg-subtle)",
+                    color: "var(--text-primary)",
+                  }
+                : { color: "var(--text-secondary)" }
+            }
+          >
+            <span className="flex items-center gap-2">
+              <Trophy className="h-3.5 w-3.5" style={{ color: "var(--accent-partb)" }} />
+              Race
+            </span>
+          </Link>
+        </div>
 
         {/* Section I */}
         <div>
