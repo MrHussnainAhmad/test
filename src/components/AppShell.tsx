@@ -6,6 +6,7 @@ import { usePathname } from "next/navigation";
 import {
   AlertCircle,
   LayoutGrid,
+  LogOut,
   Menu,
   PenTool,
   RotateCcw,
@@ -22,6 +23,7 @@ import { useStudyProgress } from "@/components/StudyProgressProvider";
 import { ResetProgressModal } from "@/components/ResetProgressModal";
 import { ThemeToggle } from "@/components/ThemeToggle";
 import { CommandPalette } from "@/components/CommandPalette";
+import { ProfileGate } from "@/components/ProfileGate";
 
 function MicroRing({ pct, color }: { pct: number; color: string }) {
   const r = 5.5;
@@ -65,6 +67,8 @@ function MicroRing({ pct, color }: { pct: number; color: string }) {
 export function AppShell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
   const {
+    user,
+    switchUser,
     stats,
     syncStatus,
     errorMessage,
@@ -351,38 +355,77 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         </div>
       </nav>
 
-      {/* Quiet Footer */}
+      {/* Quiet Footer with Active User + Switch */}
       <div
-        className="flex shrink-0 items-center justify-between gap-1 px-3 py-2.5"
+        className="shrink-0 space-y-2 px-3 py-2.5"
         style={{ borderTop: "1px solid var(--border-subtle)" }}
       >
-        <div
-          className="inline-flex min-w-0 items-center gap-1.5 text-[11px]"
-          style={{ color: "var(--text-muted)" }}
-        >
-          <span
-            className={`h-1.5 w-1.5 shrink-0 rounded-full ${syncDot.pulse ? "animate-pulse" : ""}`}
-            style={{ backgroundColor: syncDot.color }}
-          />
-          <span className="truncate">{syncDot.label}</span>
-        </div>
+        {user && (
+          <div className="flex items-center justify-between gap-2">
+            <div className="min-w-0 leading-tight">
+              <div
+                className="truncate text-xs font-medium"
+                style={{ color: "var(--text-primary)" }}
+              >
+                {user.name}
+              </div>
+              <div
+                className="truncate font-mono text-[10px]"
+                style={{ color: "var(--text-muted)" }}
+              >
+                @{user.username}
+              </div>
+            </div>
+            <button
+              type="button"
+              onClick={() => void switchUser()}
+              title="Log out"
+              aria-label="Log out"
+              className="pressable inline-flex shrink-0 items-center gap-1 rounded-md px-2 py-1 text-[11px] font-medium transition-colors hover:bg-[var(--bg-subtle)]"
+              style={{
+                color: "var(--text-secondary)",
+                border: "1px solid var(--border-subtle)",
+              }}
+            >
+              <LogOut className="h-3 w-3" />
+              <span>Log out</span>
+            </button>
+          </div>
+        )}
 
-        <div className="flex items-center gap-1">
-          <button
-            type="button"
-            onClick={() => setResetOpen(true)}
-            title="Reset progress"
-            aria-label="Reset progress"
-            className="flex h-7 w-7 items-center justify-center rounded-md transition-colors hover:bg-[var(--bg-subtle)]"
+        <div className="flex items-center justify-between gap-1">
+          <div
+            className="inline-flex min-w-0 items-center gap-1.5 text-[11px]"
             style={{ color: "var(--text-muted)" }}
           >
-            <RotateCcw className="h-3.5 w-3.5" />
-          </button>
-          <ThemeToggle compact />
+            <span
+              className={`h-1.5 w-1.5 shrink-0 rounded-full ${syncDot.pulse ? "animate-pulse" : ""}`}
+              style={{ backgroundColor: syncDot.color }}
+            />
+            <span className="truncate">{syncDot.label}</span>
+          </div>
+
+          <div className="flex items-center gap-1">
+            <button
+              type="button"
+              onClick={() => setResetOpen(true)}
+              title="Reset progress"
+              aria-label="Reset progress"
+              className="flex h-7 w-7 items-center justify-center rounded-md transition-colors hover:bg-[var(--bg-subtle)]"
+              style={{ color: "var(--text-muted)" }}
+            >
+              <RotateCcw className="h-3.5 w-3.5" />
+            </button>
+            <ThemeToggle compact />
+          </div>
         </div>
       </div>
     </div>
   );
+
+  if (!user) {
+    return <ProfileGate />;
+  }
 
   return (
     <div

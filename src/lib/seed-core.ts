@@ -9,6 +9,7 @@ import {
 import { getAllVideos } from "@/lib/videos-data";
 
 export const COLLECTIONS = {
+  users: "users",
   subjects: "subjects",
   topics: "topics",
   videos: "videos",
@@ -51,20 +52,26 @@ export function coalesceProgressUpdates(
 }
 
 /**
- * Build MongoDB delete filter for scoped resets.
+ * Build MongoDB delete filter for scoped resets, strictly limited to `username`.
  */
-export function getResetFilter(scope: string): Record<string, unknown> {
-  if (scope === "all") return {};
-  if (scope === "technical") return { section: { $in: ["section-1", "section-2"] } };
-  if (scope === "part-b") return { section: "part-b" };
-  if (SUBJECT_BY_SLUG[scope]) return { subjectSlug: scope };
+export function getResetFilter(
+  username: string,
+  scope: string
+): Record<string, unknown> {
+  if (scope === "all") return { username };
+  if (scope === "technical") {
+    return { username, section: { $in: ["section-1", "section-2"] } };
+  }
+  if (scope === "part-b") return { username, section: "part-b" };
+  if (SUBJECT_BY_SLUG[scope]) return { username, subjectSlug: scope };
   throw new Error(`Invalid reset scope: ${scope}`);
 }
 
 /**
- * Build bulkWrite upsert operations for progress updates.
+ * Build bulkWrite upsert operations for a specific user's progress updates.
  */
 export function buildProgressBulkOps(
+  username: string,
   updates: ProgressUpdateInput[],
   now: Date
 ) {
@@ -72,6 +79,7 @@ export function buildProgressBulkOps(
   return coalesced.map((item) => {
     const topic = TOPIC_BY_ID[item.topicId];
     const setFields: Record<string, unknown> = {
+      username,
       topicId: item.topicId,
       subjectSlug: topic.subjectSlug,
       section: topic.section,
@@ -98,7 +106,7 @@ export function buildProgressBulkOps(
 
     return {
       updateOne: {
-        filter: { topicId: item.topicId },
+        filter: { username, topicId: item.topicId },
         update: updateDoc,
         upsert: true,
       },
@@ -107,20 +115,36 @@ export function buildProgressBulkOps(
 }
 
 /**
- * Idempotently creates indexes and seeds static catalog collections
- * (`subjects`, `topics`, `videos`). NEVER modifies or deletes `progress`.
+ * Idempotently creates indexes (migrating legacy single-user `topicId_1` index
+ * to compound `{ username: 1, topicId: 1 }`) and seeds static catalog collections
+ * (`subjects`, `topics`, `videos`). NEVER modifies or deletes user data.
  */
 export async function seedDatabase(db: Db): Promise<{
   subjects: number;
   topics: number;
   videos: number;
 }> {
+  const usersCol = db.collection(COLLECTIONS.users);
   const subjectsCol = db.collection(COLLECTIONS.subjects);
   const topicsCol = db.collection(COLLECTIONS.topics);
   const videosCol = db.collection(COLLECTIONS.videos);
   const progressCol = db.collection(COLLECTIONS.progress);
 
+  // Drop legacy single-user unique index on `progress.topicId` if present
+  try {
+    const existingIndexes = await progressCol.indexes();
+    const legacyIdx = existingIndexes.find(
+      (i) => i.name === "topicId_1" || (i.key?.topicId === 1 && !i.key?.username)
+    );
+    if (legacyIdx?.name) {
+      await progressCol.dropIndex(legacyIdx.name);
+    }
+  } catch {
+    // Collection may not exist yet or index already removed
+  }
+
   await Promise.all([
+    usersCol.createIndex({ username: 1 }, { unique: true }),
     subjectsCol.createIndex({ slug: 1 }, { unique: true }),
     subjectsCol.createIndex({ section: 1, order: 1 }),
     topicsCol.createIndex({ topicId: 1 }, { unique: true }),
@@ -128,9 +152,9 @@ export async function seedDatabase(db: Db): Promise<{
     topicsCol.createIndex({ section: 1 }),
     videosCol.createIndex({ topicId: 1 }, { unique: true }),
     videosCol.createIndex({ status: 1 }),
-    progressCol.createIndex({ topicId: 1 }, { unique: true }),
-    progressCol.createIndex({ subjectSlug: 1 }),
-    progressCol.createIndex({ section: 1, completed: 1 }),
+    progressCol.createIndex({ username: 1, topicId: 1 }, { unique: true }),
+    progressCol.createIndex({ username: 1, subjectSlug: 1 }),
+    progressCol.createIndex({ username: 1, section: 1, completed: 1 }),
   ]);
 
   const now = new Date();

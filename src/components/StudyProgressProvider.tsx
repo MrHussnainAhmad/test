@@ -22,6 +22,7 @@ import {
 import type {
   ProgressEntry,
   ProgressMap,
+  UserProfile,
   VideoRecord,
 } from "@/types/syllabus";
 
@@ -52,6 +53,7 @@ export interface ProgressStats {
 }
 
 interface StudyProgressContextValue {
+  user: UserProfile | null;
   progress: ProgressMap;
   stats: ProgressStats;
   sessionCompletedCount: number;
@@ -66,6 +68,8 @@ interface StudyProgressContextValue {
   setTopicCompleted: (topicId: string, completed: boolean) => void;
   updateNote: (topicId: string, note: string) => void;
   resetProgress: (scope: string) => Promise<void>;
+  setSession: (user: UserProfile, progress: ProgressMap) => void;
+  switchUser: () => Promise<void>;
   retrySync: () => void;
   dismissError: () => void;
   getVideoDetails: (topicId: string) => Promise<VideoRecord | null>;
@@ -85,6 +89,7 @@ const CHECKBOX_BATCH_MS = 140;
 const NOTE_DEBOUNCE_MS = 500;
 
 interface ProviderProps {
+  initialUser: UserProfile | null;
   initialProgress: ProgressMap;
   dbConfigured: boolean;
   dbError: string | null;
@@ -92,11 +97,13 @@ interface ProviderProps {
 }
 
 export function StudyProgressProvider({
+  initialUser,
   initialProgress,
   dbConfigured,
   dbError,
   children,
 }: ProviderProps) {
+  const [user, setUser] = useState<UserProfile | null>(initialUser);
   const [progress, setProgress] = useState<ProgressMap>(initialProgress);
   const [syncStatus, setSyncStatus] = useState<SyncStatus>(
     !dbConfigured ? "unconfigured" : dbError ? "error" : "idle"
@@ -545,8 +552,50 @@ export function StudyProgressProvider({
     };
   }, [progress]);
 
+  const setSession = useCallback(
+    (nextUser: UserProfile, nextProgress: ProgressMap) => {
+      if (flushTimerRef.current) {
+        clearTimeout(flushTimerRef.current);
+        flushTimerRef.current = null;
+      }
+      pendingRef.current.clear();
+      failedRef.current = [];
+      lastConfirmedRef.current = { ...nextProgress };
+      setUser(nextUser);
+      setProgress({ ...nextProgress });
+      setSessionCompletedCount(0);
+      setErrorMessage(null);
+      setSyncStatus(dbConfigured ? "idle" : "unconfigured");
+    },
+    [dbConfigured]
+  );
+
+  const switchUser = useCallback(async () => {
+    if (pendingRef.current.size > 0 && dbConfigured) {
+      await flushPending();
+    }
+    try {
+      await fetch("/api/user", { method: "DELETE" });
+    } catch {
+      // Clear local profile regardless
+    }
+    if (flushTimerRef.current) {
+      clearTimeout(flushTimerRef.current);
+      flushTimerRef.current = null;
+    }
+    pendingRef.current.clear();
+    failedRef.current = [];
+    lastConfirmedRef.current = {};
+    setUser(null);
+    setProgress({});
+    setSessionCompletedCount(0);
+    setErrorMessage(null);
+    setSyncStatus(dbConfigured ? "idle" : "unconfigured");
+  }, [dbConfigured, flushPending]);
+
   const value = useMemo<StudyProgressContextValue>(
     () => ({
+      user,
       progress,
       stats,
       sessionCompletedCount,
@@ -561,11 +610,14 @@ export function StudyProgressProvider({
       setTopicCompleted,
       updateNote,
       resetProgress,
+      setSession,
+      switchUser,
       retrySync,
       dismissError,
       getVideoDetails,
     }),
     [
+      user,
       progress,
       stats,
       sessionCompletedCount,
@@ -580,6 +632,8 @@ export function StudyProgressProvider({
       setTopicCompleted,
       updateNote,
       resetProgress,
+      setSession,
+      switchUser,
       retrySync,
       dismissError,
       getVideoDetails,

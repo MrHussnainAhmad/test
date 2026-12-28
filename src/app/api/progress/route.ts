@@ -7,17 +7,54 @@ import {
 } from "@/lib/db-service";
 import { isDatabaseConfigured } from "@/lib/mongodb";
 import { VALID_TOPIC_IDS } from "@/data/syllabus";
+import { USER_COOKIE_NAME, getSessionUsername } from "@/lib/user-session";
 
 export const dynamic = "force-dynamic";
 
-export async function GET() {
-  const data = await getInitialDashboardData();
+const SESSION_MAX_AGE_SECONDS = 60 * 60 * 24 * 400; // 400 days (sliding refresh)
+
+function refreshSessionCookie(
+  req: NextRequest,
+  res: NextResponse,
+  username: string
+) {
+  const proto = req.headers.get("x-forwarded-proto");
+  const isSecure = proto
+    ? proto.split(",")[0].trim() === "https"
+    : req.nextUrl.protocol === "https:";
+  res.cookies.set(USER_COOKIE_NAME, username, {
+    httpOnly: true,
+    sameSite: "lax",
+    path: "/",
+    maxAge: SESSION_MAX_AGE_SECONDS,
+    secure: isSecure,
+  });
+}
+
+export async function GET(req: NextRequest) {
+  const username = await getSessionUsername();
+  if (!username) {
+    return NextResponse.json(
+      { error: "Select or create a profile first." },
+      { status: 401 }
+    );
+  }
+
+  const data = await getInitialDashboardData(username);
   if (data.dbError) {
     return NextResponse.json(data, { status: 503 });
   }
-  return NextResponse.json(data, {
+  if (!data.user) {
+    return NextResponse.json(
+      { error: "Profile not found. Select or create a profile first." },
+      { status: 401 }
+    );
+  }
+  const res = NextResponse.json(data, {
     headers: { "Cache-Control": "no-store" },
   });
+  refreshSessionCookie(req, res, username);
+  return res;
 }
 
 export async function PATCH(req: NextRequest) {
@@ -29,6 +66,14 @@ export async function PATCH(req: NextRequest) {
         dbConfigured: false,
       },
       { status: 503 }
+    );
+  }
+
+  const username = await getSessionUsername();
+  if (!username) {
+    return NextResponse.json(
+      { error: "Select or create a profile first." },
+      { status: 401 }
     );
   }
 
@@ -85,12 +130,14 @@ export async function PATCH(req: NextRequest) {
   }
 
   try {
-    const result = await bulkUpdateProgress(updates);
-    return NextResponse.json({
+    const result = await bulkUpdateProgress(username, updates);
+    const res = NextResponse.json({
       ok: true,
       updated: result.updated,
       updatedAt: result.updatedAt,
     });
+    refreshSessionCookie(req, res, username);
+    return res;
   } catch (err) {
     console.error("PATCH /api/progress failed:", err);
     return NextResponse.json(
@@ -112,9 +159,17 @@ export async function DELETE(req: NextRequest) {
     );
   }
 
+  const username = await getSessionUsername();
+  if (!username) {
+    return NextResponse.json(
+      { error: "Select or create a profile first." },
+      { status: 401 }
+    );
+  }
+
   const scope = req.nextUrl.searchParams.get("scope") ?? "all";
   try {
-    const deletedCount = await resetProgressInDb(scope);
+    const deletedCount = await resetProgressInDb(username, scope);
     return NextResponse.json({ ok: true, scope, deletedCount });
   } catch (err) {
     if (err instanceof Error && err.message.startsWith("Invalid reset scope")) {

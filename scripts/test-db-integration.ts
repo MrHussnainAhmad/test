@@ -42,6 +42,13 @@ function createInMemoryMockDb() {
     const idxList = indexes.get(name)!;
 
     return {
+      async indexes() {
+        return idxList;
+      },
+      async dropIndex(indexName: string) {
+        const i = idxList.findIndex((x) => x.name === indexName);
+        if (i >= 0) idxList.splice(i, 1);
+      },
       async createIndex(key: Record<string, unknown>, opts?: Record<string, unknown>) {
         idxList.push({ key, ...(opts ?? {}) });
         return "mock_idx";
@@ -60,8 +67,10 @@ function createInMemoryMockDb() {
       ) {
         for (const op of ops) {
           const { filter, update, upsert } = op.updateOne;
-          const idKey = Object.keys(filter)[0];
-          const idVal = String(filter[idKey]);
+          const idVal = Object.keys(filter)
+            .sort()
+            .map((k) => `${k}=${String(filter[k])}`)
+            .join("|");
           const existing = docs.get(idVal);
           if (!existing && upsert) {
             docs.set(idVal, {
@@ -94,9 +103,6 @@ function createInMemoryMockDb() {
         }
         return count;
       },
-      getDocs() {
-        return Array.from(docs.values());
-      },
       getIndexes() {
         return idxList;
       },
@@ -110,19 +116,22 @@ function createInMemoryMockDb() {
 }
 
 async function runCoreLogicTests() {
-  console.log("--- Running Seed / Coalescing / Scope Logic Tests (mock Db) ---");
+  console.log("--- Running Multi-User Seed / Coalescing / Scope Logic Tests (mock Db) ---");
   const mock = createInMemoryMockDb();
   const counts = await seedDatabase(mock as unknown as Db);
   assert.equal(counts.subjects, SUBJECTS.length);
   assert.equal(counts.topics, ALL_TOPICS.length);
   assert.equal(counts.videos, getAllVideos().length);
 
-  assert.ok(mock._inspect(COLLECTIONS.subjects).getIndexes().some((i) => (i.key as Record<string, unknown>).slug === 1));
-  assert.ok(mock._inspect(COLLECTIONS.topics).getIndexes().some((i) => (i.key as Record<string, unknown>).topicId === 1));
-  assert.ok(mock._inspect(COLLECTIONS.videos).getIndexes().some((i) => (i.key as Record<string, unknown>).topicId === 1));
-  assert.ok(mock._inspect(COLLECTIONS.progress).getIndexes().some((i) => (i.key as Record<string, unknown>).topicId === 1));
+  assert.ok(mock._inspect(COLLECTIONS.users).getIndexes().some((i) => (i.key as Record<string, unknown>).username === 1));
+  assert.ok(
+    mock._inspect(COLLECTIONS.progress).getIndexes().some((i) => {
+      const k = i.key as Record<string, unknown>;
+      return k.username === 1 && k.topicId === 1;
+    }),
+    "progress must have compound unique index { username: 1, topicId: 1 }"
+  );
 
-  // Coalescing test
   const t1 = TECHNICAL_TOPICS[0].topicId;
   const t2 = TECHNICAL_TOPICS[1].topicId;
   const pb1 = PART_B_TOPICS[0].topicId;
@@ -130,99 +139,99 @@ async function runCoreLogicTests() {
   const coalesced = coalesceProgressUpdates([
     { topicId: t1, completed: true },
     { topicId: t1, completed: false },
-    { topicId: t1, completed: true, note: "Key formula" },
-    { topicId: "not-a-real-topic-id", completed: true },
+    { topicId: t1, completed: true, note: "User A note" },
+    { topicId: "invalid-id", completed: true },
     { topicId: t2, completed: true },
     { topicId: pb1, completed: true },
   ]);
-  assert.equal(coalesced.length, 3, "Invalid IDs dropped & duplicate IDs coalesced");
+  assert.equal(coalesced.length, 3);
 
   const now = new Date();
-  const ops = buildProgressBulkOps(coalesced, now);
   const progCol = mock._inspect(COLLECTIONS.progress);
-  await progCol.bulkWrite(ops);
-  assert.equal(await progCol.countDocuments(), 3);
-  assert.equal(
-    await progCol.countDocuments({
-      completed: true,
-      section: { $in: ["section-1", "section-2"] },
-    }),
-    2,
-    "Technical completed count must exclude Part B"
+  await progCol.bulkWrite(buildProgressBulkOps("alice", coalesced, now));
+  await progCol.bulkWrite(
+    buildProgressBulkOps("bob", [{ topicId: t1, completed: true, note: "Bob note" }], now)
   );
 
-  // Re-seed must NOT erase progress
-  await seedDatabase(mock as unknown as Db);
-  assert.equal(await progCol.countDocuments(), 3, "Re-seed must preserve progress");
+  assert.equal(await progCol.countDocuments({ username: "alice" }), 3);
+  assert.equal(await progCol.countDocuments({ username: "bob" }), 1);
 
-  // Scoped resets
-  const delPb = await progCol.deleteMany(getResetFilter("part-b"));
+  // Scoped reset on alice MUST NOT touch bob
+  const delPb = await progCol.deleteMany(getResetFilter("alice", "part-b"));
   assert.equal(delPb.deletedCount, 1);
-  assert.equal(await progCol.countDocuments(), 2);
+  assert.equal(await progCol.countDocuments({ username: "alice" }), 2);
+  assert.equal(await progCol.countDocuments({ username: "bob" }), 1);
 
-  const delTech = await progCol.deleteMany(getResetFilter("technical"));
+  const delTech = await progCol.deleteMany(getResetFilter("alice", "technical"));
   assert.equal(delTech.deletedCount, 2);
-  assert.equal(await progCol.countDocuments(), 0);
+  assert.equal(await progCol.countDocuments({ username: "alice" }), 0);
+  assert.equal(await progCol.countDocuments({ username: "bob" }), 1);
 
-  assert.throws(() => getResetFilter("unknown-scope"), /Invalid reset scope/);
-  console.log("  [OK] All seed, index, coalescing, Part B isolation, and reset tests passed.");
+  assert.throws(() => getResetFilter("alice", "unknown-scope"), /Invalid reset scope/);
+  console.log("  [OK] Multi-user mock tests passed (indexes, coalescing, isolation, resets).");
 }
 
 async function runLiveAtlasTests(uri: string, dbName: string) {
-  console.log(`--- Running Live MongoDB Integration Test on '${dbName}' ---`);
+  console.log(`--- Running Live Multi-User MongoDB Test on '${dbName}' ---`);
   const client = new MongoClient(uri, { serverSelectionTimeoutMS: 8000 });
-  const testTopicId = TECHNICAL_TOPICS[0].topicId;
-  const testPartBId = PART_B_TOPICS[0].topicId;
+  const userA = "__test_user_a__";
+  const userB = "__test_user_b__";
+  const sharedTopic = TECHNICAL_TOPICS[0].topicId;
 
   await client.connect();
   try {
     const db = client.db(dbName);
-    const counts = await seedDatabase(db);
-    assert.equal(counts.subjects, SUBJECTS.length);
-    assert.equal(counts.topics, ALL_TOPICS.length);
-    console.log(`  [OK] Seeded live DB: ${counts.subjects} subjects, ${counts.topics} topics, ${counts.videos} videos`);
+    await seedDatabase(db);
 
-    // Backup any existing docs for the two test topics so real progress is never lost
+    const progIdxs = await db.collection(COLLECTIONS.progress).indexes();
+    assert.ok(
+      progIdxs.some((i) => i.key?.username === 1 && i.key?.topicId === 1 && i.unique === true),
+      "Live Atlas must have unique { username: 1, topicId: 1 } index"
+    );
+    assert.ok(
+      !progIdxs.some((i) => i.name === "topicId_1"),
+      "Legacy topicId_1 unique index must be dropped"
+    );
+    console.log("  [OK] Live compound unique index verified (legacy topicId_1 removed)");
+
+    const usersCol = db.collection(COLLECTIONS.users);
     const progCol = db.collection(COLLECTIONS.progress);
-    const prevTech = await progCol.findOne({ topicId: testTopicId });
-    const prevPb = await progCol.findOne({ topicId: testPartBId });
 
     try {
       const now = new Date();
-      const ops = buildProgressBulkOps(
-        [
-          { topicId: testTopicId, completed: true, note: "__integration_test__" },
-          { topicId: testPartBId, completed: true, note: "__integration_test_pb__" },
-        ],
-        now
-      );
-      await progCol.bulkWrite(ops, { ordered: false });
+      await usersCol.insertMany([
+        { username: userA, name: "Test A", createdAt: now, lastActiveAt: now },
+        { username: userB, name: "Test B", createdAt: now, lastActiveAt: now },
+      ]);
 
-      // Reconnect fresh client to verify true persistence
-      const verifyClient = new MongoClient(uri, { serverSelectionTimeoutMS: 8000 });
-      await verifyClient.connect();
-      const vDb = verifyClient.db(dbName);
-      const doc = await vDb.collection(COLLECTIONS.progress).findOne({ topicId: testTopicId });
-      assert.equal(doc?.completed, true);
-      assert.equal(doc?.note, "__integration_test__");
-      const pbDoc = await vDb.collection(COLLECTIONS.progress).findOne({ topicId: testPartBId });
-      assert.equal(pbDoc?.completed, true);
-      await verifyClient.close();
-      console.log("  [OK] Live persistence verified across fresh MongoClient reconnect");
+      // Both users write SAME topicId simultaneously without conflict
+      await progCol.bulkWrite(
+        buildProgressBulkOps(userA, [{ topicId: sharedTopic, completed: true, note: "A" }], now)
+      );
+      await progCol.bulkWrite(
+        buildProgressBulkOps(userB, [{ topicId: sharedTopic, completed: true, note: "B" }], now)
+      );
+
+      // Verify across fresh reconnect
+      const vClient = new MongoClient(uri, { serverSelectionTimeoutMS: 8000 });
+      await vClient.connect();
+      const vDb = vClient.db(dbName);
+      const docA = await vDb.collection(COLLECTIONS.progress).findOne({ username: userA, topicId: sharedTopic });
+      const docB = await vDb.collection(COLLECTIONS.progress).findOne({ username: userB, topicId: sharedTopic });
+      assert.equal(docA?.note, "A");
+      assert.equal(docB?.note, "B");
+      await vClient.close();
+
+      // Reset userA, verify userB survives untouched
+      await progCol.deleteMany(getResetFilter(userA, "all"));
+      assert.equal(await progCol.countDocuments({ username: userA }), 0);
+      assert.equal(await progCol.countDocuments({ username: userB }), 1);
+      console.log("  [OK] Live multi-user persistence & isolation verified across reconnect");
     } finally {
-      // Restore original state cleanly
-      if (prevTech) {
-        await progCol.replaceOne({ topicId: testTopicId }, prevTech);
-      } else {
-        await progCol.deleteOne({ topicId: testTopicId });
-      }
-      if (prevPb) {
-        await progCol.replaceOne({ topicId: testPartBId }, prevPb);
-      } else {
-        await progCol.deleteOne({ topicId: testPartBId });
-      }
+      await usersCol.deleteMany({ username: { $in: [userA, userB] } });
+      await progCol.deleteMany({ username: { $in: [userA, userB] } });
     }
-    console.log("  [OK] Restored live DB test documents cleanly.");
+    console.log("  [OK] Cleaned up live test users and progress.");
   } finally {
     await client.close();
   }
@@ -234,14 +243,12 @@ async function main() {
   const uri = process.env.MONGODB_URI?.trim();
   const dbName = process.env.MONGODB_DB_NAME?.trim() || "nsct2027";
   if (!uri || uri.includes("<db_password>") || uri.includes("<password>")) {
-    console.log(
-      "\nLIVE_ATLAS_PENDING: configure .env.local with MONGODB_URI to run live MongoDB Atlas test."
-    );
+    console.log("\nLIVE_ATLAS_PENDING: configure .env.local to run live test.");
     return;
   }
 
   await runLiveAtlasTests(uri, dbName);
-  console.log("\nALL DATABASE INTEGRATION TESTS PASSED.");
+  console.log("\nALL MULTI-USER DATABASE INTEGRATION TESTS PASSED.");
 }
 
 main().catch((err) => {

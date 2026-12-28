@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { JetBrains_Mono, Plus_Jakarta_Sans } from "next/font/google";
 import "./globals.css";
 import { getInitialDashboardData } from "@/lib/db-service";
+import { getSessionUsername } from "@/lib/user-session";
 import { StudyProgressProvider } from "@/components/StudyProgressProvider";
 import { AppShell } from "@/components/AppShell";
 
@@ -34,7 +35,8 @@ export default async function RootLayout({
 }: {
   children: React.ReactNode;
 }) {
-  const initialData = await getInitialDashboardData();
+  const username = await getSessionUsername();
+  const initialData = await getInitialDashboardData(username);
 
   return (
     <html
@@ -47,6 +49,7 @@ export default async function RootLayout({
       </head>
       <body className="font-sans antialiased">
         <StudyProgressProvider
+          initialUser={initialData.user}
           initialProgress={initialData.progress}
           dbConfigured={initialData.dbConfigured}
           dbError={initialData.dbError}

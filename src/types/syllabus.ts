@@ -67,9 +67,15 @@ export interface ProgressEntry {
   updatedAt: string | null;
 }
 
+export interface UserProfile {
+  username: string;
+  name: string;
+}
+
 export type ProgressMap = Record<string, ProgressEntry>;
 
 export interface DashboardInitialData {
+  user: UserProfile | null;
   progress: ProgressMap;
   dbConfigured: boolean;
   dbError: string | null;

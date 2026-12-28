@@ -9,6 +9,7 @@ import {
 import type {
   DashboardInitialData,
   ProgressMap,
+  UserProfile,
   VideoRecord,
 } from "@/types/syllabus";
 import { getDb, getDatabaseName, isDatabaseConfigured } from "@/lib/mongodb";
@@ -20,8 +21,16 @@ import {
   seedDatabase,
   type ProgressUpdateInput,
 } from "@/lib/seed-core";
+import { isValidUsername, normalizeUsername } from "@/lib/user-session";
 
 export { COLLECTIONS, seedDatabase, type ProgressUpdateInput };
+
+export class UsernameTakenError extends Error {
+  constructor(username: string) {
+    super(`Username "@${username}" is already taken.`);
+    this.name = "UsernameTakenError";
+  }
+}
 
 declare global {
   // eslint-disable-next-line no-var
@@ -46,11 +55,91 @@ export async function ensureSeeded(db: Db): Promise<void> {
   return globalThis._nsctSeedPromise;
 }
 
-export async function getProgressMapFromDb(db: Db): Promise<ProgressMap> {
+export async function getUserByUsername(
+  db: Db,
+  username: string
+): Promise<UserProfile | null> {
+  const doc = await db
+    .collection(COLLECTIONS.users)
+    .findOne(
+      { username },
+      { projection: { _id: 0, username: 1, name: 1 } }
+    );
+  if (!doc || typeof doc.username !== "string" || typeof doc.name !== "string") {
+    return null;
+  }
+  return { username: doc.username, name: doc.name };
+}
+
+export async function createUser(
+  rawName: string,
+  rawUsername: string
+): Promise<UserProfile> {
+  const username = normalizeUsername(rawUsername);
+  const name = rawName.trim().slice(0, 60);
+  if (!name) {
+    throw new Error("Please enter your name.");
+  }
+  if (!isValidUsername(username)) {
+    throw new Error(
+      "Username must be 2–30 characters (letters, numbers, _, ., -)."
+    );
+  }
+
+  const db = await getDb();
+  await ensureSeeded(db);
+
+  const now = new Date();
+  try {
+    await db.collection(COLLECTIONS.users).insertOne({
+      username,
+      name,
+      createdAt: now,
+      lastActiveAt: now,
+    });
+    return { username, name };
+  } catch (err) {
+    if (
+      err &&
+      typeof err === "object" &&
+      "code" in err &&
+      (err as { code?: number }).code === 11000
+    ) {
+      throw new UsernameTakenError(username);
+    }
+    throw err;
+  }
+}
+
+export async function findUserAndProgress(
+  rawUsername: string
+): Promise<{ user: UserProfile; progress: ProgressMap } | null> {
+  const username = normalizeUsername(rawUsername);
+  if (!isValidUsername(username)) return null;
+
+  const db = await getDb();
+  await ensureSeeded(db);
+
+  const user = await getUserByUsername(db, username);
+  if (!user) return null;
+
+  void db
+    .collection(COLLECTIONS.users)
+    .updateOne({ username }, { $set: { lastActiveAt: new Date() } })
+    .catch(() => undefined);
+
+  const progress = await getProgressMapFromDb(db, username);
+  return { user, progress };
+}
+
+export async function getProgressMapFromDb(
+  db: Db,
+  username: string
+): Promise<ProgressMap> {
   const docs = await db
     .collection(COLLECTIONS.progress)
     .find(
-      {},
+      { username },
       {
         projection: {
           _id: 0,
@@ -81,9 +170,12 @@ export async function getProgressMapFromDb(db: Db): Promise<ProgressMap> {
   return map;
 }
 
-export async function getInitialDashboardData(): Promise<DashboardInitialData> {
+export async function getInitialDashboardData(
+  username: string | null
+): Promise<DashboardInitialData> {
   if (!isDatabaseConfigured()) {
     return {
+      user: null,
       progress: {},
       dbConfigured: false,
       dbError: null,
@@ -93,15 +185,37 @@ export async function getInitialDashboardData(): Promise<DashboardInitialData> {
   try {
     const db = await getDb();
     await ensureSeeded(db);
-    const progress = await getProgressMapFromDb(db);
+
+    if (!username) {
+      return {
+        user: null,
+        progress: {},
+        dbConfigured: true,
+        dbError: null,
+      };
+    }
+
+    const user = await getUserByUsername(db, username);
+    if (!user) {
+      return {
+        user: null,
+        progress: {},
+        dbConfigured: true,
+        dbError: null,
+      };
+    }
+
+    const progress = await getProgressMapFromDb(db, username);
     return {
+      user,
       progress,
       dbConfigured: true,
       dbError: null,
     };
   } catch (err) {
-    console.error("Failed to load initial progress from MongoDB:", err);
+    console.error("Failed to load initial dashboard data from MongoDB:", err);
     return {
+      user: null,
       progress: {},
       dbConfigured: true,
       dbError:
@@ -111,13 +225,14 @@ export async function getInitialDashboardData(): Promise<DashboardInitialData> {
 }
 
 export async function bulkUpdateProgress(
+  username: string,
   updates: ProgressUpdateInput[]
 ): Promise<{ updated: number; updatedAt: string }> {
   const db = await getDb();
   await ensureSeeded(db);
 
   const now = new Date();
-  const ops = buildProgressBulkOps(updates, now);
+  const ops = buildProgressBulkOps(username, updates, now);
 
   if (ops.length === 0) {
     return { updated: 0, updatedAt: now.toISOString() };
@@ -127,11 +242,14 @@ export async function bulkUpdateProgress(
   return { updated: ops.length, updatedAt: now.toISOString() };
 }
 
-export async function resetProgressInDb(scope: string): Promise<number> {
+export async function resetProgressInDb(
+  username: string,
+  scope: string
+): Promise<number> {
   const db = await getDb();
   await ensureSeeded(db);
 
-  const filter = getResetFilter(scope);
+  const filter = getResetFilter(username, scope);
   const res = await db.collection(COLLECTIONS.progress).deleteMany(filter);
   return res.deletedCount;
 }
@@ -189,10 +307,10 @@ export async function getHealthStatus() {
       dbConnected: false,
       database,
       counts: {
+        users: 0,
         subjects: SUBJECTS.length,
         topics: ALL_TOPICS.length,
         videos: getAllVideos().filter((v) => v.status === "verified").length,
-        completedTopics: 0,
       },
     };
   }
@@ -201,16 +319,11 @@ export async function getHealthStatus() {
     const db = await getDb();
     await db.command({ ping: 1 });
     await ensureSeeded(db);
-    const [subjects, topics, videos, completedTopics] = await Promise.all([
+    const [users, subjects, topics, videos] = await Promise.all([
+      db.collection(COLLECTIONS.users).countDocuments(),
       db.collection(COLLECTIONS.subjects).countDocuments(),
       db.collection(COLLECTIONS.topics).countDocuments(),
       db.collection(COLLECTIONS.videos).countDocuments({ status: "verified" }),
-      db
-        .collection(COLLECTIONS.progress)
-        .countDocuments({
-          completed: true,
-          section: { $in: ["section-1", "section-2"] },
-        }),
     ]);
 
     return {
@@ -218,7 +331,7 @@ export async function getHealthStatus() {
       dbConfigured: true,
       dbConnected: true,
       database,
-      counts: { subjects, topics, videos, completedTopics },
+      counts: { users, subjects, topics, videos },
     };
   } catch (err) {
     console.error("Health check failed:", err);
