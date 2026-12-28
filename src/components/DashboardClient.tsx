@@ -353,16 +353,18 @@ export function DashboardClient({ videoLinks }: DashboardClientProps) {
                 href={upNext.video.url}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="pressable inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-xs font-medium"
+                className="pressable inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-xs font-semibold transition-colors hover:bg-[var(--bg-subtle)]"
                 style={{
-                  backgroundColor: "var(--bg-subtle)",
+                  backgroundColor: "var(--bg-surface)",
+                  border: "1px solid var(--border-strong)",
                   color: "var(--text-primary)",
+                  boxShadow: "0 1px 2px rgba(0,0,0,0.04)",
                 }}
               >
                 <Play className="h-3 w-3 fill-current text-red-500" />
                 <span>Watch</span>
                 {upNext.video.duration && (
-                  <span className="font-mono text-[10px] tabular-nums" style={{ color: "var(--text-muted)" }}>
+                  <span className="font-mono text-[10px] font-normal tabular-nums" style={{ color: "var(--text-muted)" }}>
                     {upNext.video.duration}
                   </span>
                 )}

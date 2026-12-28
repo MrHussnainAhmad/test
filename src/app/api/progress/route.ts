@@ -3,27 +3,32 @@ import {
   bulkUpdateProgress,
   getInitialDashboardData,
   resetProgressInDb,
+  resolveAuthorizedSession,
   type ProgressUpdateInput,
 } from "@/lib/db-service";
 import { isDatabaseConfigured } from "@/lib/mongodb";
 import { VALID_TOPIC_IDS } from "@/data/syllabus";
 import {
-  getSessionUsername,
+  getSessionCookieState,
   setSignedSessionCookie,
 } from "@/lib/user-session";
 
 export const dynamic = "force-dynamic";
 
 export async function GET(req: NextRequest) {
-  const username = await getSessionUsername();
-  if (!username) {
+  const session = await getSessionCookieState();
+  const auth = await resolveAuthorizedSession(session);
+  if (!auth) {
     return NextResponse.json(
       { error: "Select or create a profile first." },
       { status: 401 }
     );
   }
 
-  const data = await getInitialDashboardData(username);
+  const data = await getInitialDashboardData({
+    username: auth.username,
+    signed: auth.signed,
+  });
   if (data.dbError) {
     return NextResponse.json(data, { status: 503 });
   }
@@ -36,7 +41,9 @@ export async function GET(req: NextRequest) {
   const res = NextResponse.json(data, {
     headers: { "Cache-Control": "no-store" },
   });
-  setSignedSessionCookie(req, res, username);
+  if (auth.signed) {
+    setSignedSessionCookie(req, res, auth.username);
+  }
   return res;
 }
 
@@ -52,13 +59,15 @@ export async function PATCH(req: NextRequest) {
     );
   }
 
-  const username = await getSessionUsername();
-  if (!username) {
+  const session = await getSessionCookieState();
+  const auth = await resolveAuthorizedSession(session);
+  if (!auth) {
     return NextResponse.json(
       { error: "Select or create a profile first." },
       { status: 401 }
     );
   }
+  const username = auth.username;
 
   let body: unknown;
   try {
@@ -119,7 +128,9 @@ export async function PATCH(req: NextRequest) {
       updated: result.updated,
       updatedAt: result.updatedAt,
     });
-    setSignedSessionCookie(req, res, username);
+    if (auth.signed) {
+      setSignedSessionCookie(req, res, username);
+    }
     return res;
   } catch (err) {
     console.error("PATCH /api/progress failed:", err);
@@ -142,8 +153,9 @@ export async function DELETE(req: NextRequest) {
     );
   }
 
-  const username = await getSessionUsername();
-  if (!username) {
+  const session = await getSessionCookieState();
+  const auth = await resolveAuthorizedSession(session);
+  if (!auth) {
     return NextResponse.json(
       { error: "Select or create a profile first." },
       { status: 401 }
@@ -152,7 +164,7 @@ export async function DELETE(req: NextRequest) {
 
   const scope = req.nextUrl.searchParams.get("scope") ?? "all";
   try {
-    const deletedCount = await resetProgressInDb(username, scope);
+    const deletedCount = await resetProgressInDb(auth.username, scope);
     return NextResponse.json({ ok: true, scope, deletedCount });
   } catch (err) {
     if (err instanceof Error && err.message.startsWith("Invalid reset scope")) {

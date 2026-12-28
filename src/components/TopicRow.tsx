@@ -217,14 +217,19 @@ export function TopicRow({
                 rel="noopener noreferrer"
                 title={`Watch Revision Video: ${videoSummary.title ?? topic.title}`}
                 aria-label={`Watch Revision Video for ${topic.title}`}
-                className="pressable inline-flex items-center gap-1.5 rounded-md px-2 py-1 text-[11.5px] font-medium transition-colors hover:bg-[var(--bg-subtle)]"
-                style={{ color: "var(--text-secondary)" }}
+                className="pressable inline-flex h-7 items-center gap-1.5 rounded-md px-2.5 text-[11.5px] font-semibold transition-colors hover:bg-[var(--bg-subtle)]"
+                style={{
+                  backgroundColor: "var(--bg-surface)",
+                  border: "1px solid var(--border-strong)",
+                  color: "var(--text-primary)",
+                  boxShadow: "0 1px 2px rgba(0,0,0,0.04)",
+                }}
               >
                 <Play className="h-2.5 w-2.5 fill-current text-red-500" />
-                <span className="hidden sm:inline">Watch</span>
+                <span>Watch</span>
                 {videoSummary.duration && (
                   <span
-                    className="font-mono text-[10.5px] tabular-nums"
+                    className="font-mono text-[10px] font-normal tabular-nums"
                     style={{ color: "var(--text-muted)" }}
                   >
                     {videoSummary.duration}

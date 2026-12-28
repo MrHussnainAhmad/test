@@ -1,12 +1,16 @@
-import { getRaceLeaderboard } from "@/lib/db-service";
-import { getSessionUsername } from "@/lib/user-session";
+import {
+  getRaceLeaderboard,
+  resolveAuthorizedSession,
+} from "@/lib/db-service";
+import { getSessionCookieState } from "@/lib/user-session";
 import { RaceClient } from "@/components/RaceClient";
 
 export const dynamic = "force-dynamic";
 
 export default async function RacePage() {
-  const username = await getSessionUsername();
-  const initialEntries = username ? await getRaceLeaderboard(username) : [];
+  const session = await getSessionCookieState();
+  const auth = await resolveAuthorizedSession(session);
+  const initialEntries = auth ? await getRaceLeaderboard(auth.username) : [];
 
   return <RaceClient initialEntries={initialEntries} />;
 }

@@ -55,6 +55,7 @@ export interface ProgressStats {
 interface StudyProgressContextValue {
   user: UserProfile | null;
   progress: ProgressMap;
+  needsPinSetup: boolean;
   stats: ProgressStats;
   sessionCompletedCount: number;
   syncStatus: SyncStatus;
@@ -91,6 +92,7 @@ const NOTE_DEBOUNCE_MS = 500;
 interface ProviderProps {
   initialUser: UserProfile | null;
   initialProgress: ProgressMap;
+  initialNeedsPinSetup?: boolean;
   dbConfigured: boolean;
   dbError: string | null;
   children: React.ReactNode;
@@ -99,12 +101,16 @@ interface ProviderProps {
 export function StudyProgressProvider({
   initialUser,
   initialProgress,
+  initialNeedsPinSetup = false,
   dbConfigured,
   dbError,
   children,
 }: ProviderProps) {
   const [user, setUser] = useState<UserProfile | null>(initialUser);
   const [progress, setProgress] = useState<ProgressMap>(initialProgress);
+  const [needsPinSetup, setNeedsPinSetup] = useState<boolean>(
+    initialNeedsPinSetup
+  );
   const [syncStatus, setSyncStatus] = useState<SyncStatus>(
     !dbConfigured ? "unconfigured" : dbError ? "error" : "idle"
   );
@@ -563,6 +569,7 @@ export function StudyProgressProvider({
       lastConfirmedRef.current = { ...nextProgress };
       setUser(nextUser);
       setProgress({ ...nextProgress });
+      setNeedsPinSetup(false);
       setSessionCompletedCount(0);
       setErrorMessage(null);
       setSyncStatus(dbConfigured ? "idle" : "unconfigured");
@@ -588,6 +595,7 @@ export function StudyProgressProvider({
     lastConfirmedRef.current = {};
     setUser(null);
     setProgress({});
+    setNeedsPinSetup(false);
     setSessionCompletedCount(0);
     setErrorMessage(null);
     setSyncStatus(dbConfigured ? "idle" : "unconfigured");
@@ -597,6 +605,7 @@ export function StudyProgressProvider({
     () => ({
       user,
       progress,
+      needsPinSetup,
       stats,
       sessionCompletedCount,
       syncStatus,
@@ -619,6 +628,7 @@ export function StudyProgressProvider({
     [
       user,
       progress,
+      needsPinSetup,
       stats,
       sessionCompletedCount,
       syncStatus,

@@ -25,6 +25,7 @@ import { ResetProgressModal } from "@/components/ResetProgressModal";
 import { ThemeToggle } from "@/components/ThemeToggle";
 import { CommandPalette } from "@/components/CommandPalette";
 import { ProfileGate } from "@/components/ProfileGate";
+import { SetPinModal } from "@/components/SetPinModal";
 
 function MicroRing({ pct, color }: { pct: number; color: string }) {
   const r = 5.5;
@@ -602,6 +603,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         open={resetOpen}
         onClose={() => setResetOpen(false)}
       />
+      <SetPinModal />
     </div>
   );
 }

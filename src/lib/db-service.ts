@@ -38,6 +38,7 @@ import {
   normalizePin,
   normalizeUsername,
   verifyPin,
+  type SessionCookieState,
 } from "@/lib/user-session";
 
 export { COLLECTIONS, seedDatabase, type ProgressUpdateInput };
@@ -269,24 +270,46 @@ export async function getProgressMapFromDb(
   return map;
 }
 
+export async function resolveAuthorizedSession(
+  session: SessionCookieState | null
+): Promise<{ username: string; signed: boolean; needsPinSetup: boolean } | null> {
+  if (!session) return null;
+  if (session.signed) {
+    return { username: session.username, signed: true, needsPinSetup: false };
+  }
+  if (!isDatabaseConfigured()) return null;
+
+  const db = await getDb();
+  const doc = await db
+    .collection(COLLECTIONS.users)
+    .findOne({ username: session.username }, { projection: { _id: 0, pinHash: 1 } });
+  if (!doc) return null;
+  const hasPin = typeof doc.pinHash === "string" && doc.pinHash.length > 0;
+  if (hasPin) return null;
+
+  return { username: session.username, signed: false, needsPinSetup: true };
+}
+
 export async function getInitialDashboardData(
-  username: string | null
+  session: SessionCookieState | null
 ): Promise<DashboardInitialData> {
   if (!isDatabaseConfigured()) {
     return {
       user: null,
       progress: {},
+      needsPinSetup: false,
       dbConfigured: false,
       dbError: null,
     };
   }
 
   // Warm the Atlas connection pool in background while user types on login page
-  if (!username) {
+  if (!session) {
     void getMongoClient().catch(() => undefined);
     return {
       user: null,
       progress: {},
+      needsPinSetup: false,
       dbConfigured: true,
       dbError: null,
     };
@@ -294,22 +317,45 @@ export async function getInitialDashboardData(
 
   try {
     const db = await getDb();
-    const [user, progress] = await Promise.all([
-      getUserByUsername(db, username),
-      getProgressMapFromDb(db, username),
+    const [doc, progress] = await Promise.all([
+      db
+        .collection(COLLECTIONS.users)
+        .findOne(
+          { username: session.username },
+          { projection: { _id: 0, username: 1, name: 1, pinHash: 1 } }
+        ),
+      getProgressMapFromDb(db, session.username),
     ]);
-    if (!user) {
+    if (
+      !doc ||
+      typeof doc.username !== "string" ||
+      typeof doc.name !== "string"
+    ) {
       return {
         user: null,
         progress: {},
+        needsPinSetup: false,
+        dbConfigured: true,
+        dbError: null,
+      };
+    }
+
+    const hasPin = typeof doc.pinHash === "string" && doc.pinHash.length > 0;
+    // Security invariant: unsigned cookies can NEVER access PIN-protected accounts
+    if (!session.signed && hasPin) {
+      return {
+        user: null,
+        progress: {},
+        needsPinSetup: false,
         dbConfigured: true,
         dbError: null,
       };
     }
 
     return {
-      user,
+      user: { username: doc.username, name: doc.name },
       progress,
+      needsPinSetup: !hasPin,
       dbConfigured: true,
       dbError: null,
     };
@@ -318,6 +364,7 @@ export async function getInitialDashboardData(
     return {
       user: null,
       progress: {},
+      needsPinSetup: false,
       dbConfigured: true,
       dbError:
         "Could not connect to MongoDB Atlas right now. Changes will not persist until the connection succeeds.",

@@ -91,6 +91,7 @@ export type ProgressMap = Record<string, ProgressEntry>;
 export interface DashboardInitialData {
   user: UserProfile | null;
   progress: ProgressMap;
+  needsPinSetup: boolean;
   dbConfigured: boolean;
   dbError: string | null;
 }

@@ -1,7 +1,10 @@
 import { NextResponse } from "next/server";
-import { getRaceLeaderboard } from "@/lib/db-service";
+import {
+  getRaceLeaderboard,
+  resolveAuthorizedSession,
+} from "@/lib/db-service";
 import { isDatabaseConfigured } from "@/lib/mongodb";
-import { getSessionUsername } from "@/lib/user-session";
+import { getSessionCookieState } from "@/lib/user-session";
 
 export const dynamic = "force-dynamic";
 
@@ -13,8 +16,9 @@ export async function GET() {
     );
   }
 
-  const username = await getSessionUsername();
-  if (!username) {
+  const session = await getSessionCookieState();
+  const auth = await resolveAuthorizedSession(session);
+  if (!auth) {
     return NextResponse.json(
       { error: "Select or create a profile first." },
       { status: 401 }
@@ -22,7 +26,7 @@ export async function GET() {
   }
 
   try {
-    const entries = await getRaceLeaderboard(username);
+    const entries = await getRaceLeaderboard(auth.username);
     return NextResponse.json(
       {
         entries,

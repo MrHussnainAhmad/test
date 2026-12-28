@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { JetBrains_Mono, Plus_Jakarta_Sans } from "next/font/google";
 import "./globals.css";
 import { getInitialDashboardData } from "@/lib/db-service";
-import { getSessionUsername } from "@/lib/user-session";
+import { getSessionCookieState } from "@/lib/user-session";
 import { StudyProgressProvider } from "@/components/StudyProgressProvider";
 import { AppShell } from "@/components/AppShell";
 
@@ -35,8 +35,8 @@ export default async function RootLayout({
 }: {
   children: React.ReactNode;
 }) {
-  const username = await getSessionUsername();
-  const initialData = await getInitialDashboardData(username);
+  const session = await getSessionCookieState();
+  const initialData = await getInitialDashboardData(session);
 
   return (
     <html
@@ -51,6 +51,7 @@ export default async function RootLayout({
         <StudyProgressProvider
           initialUser={initialData.user}
           initialProgress={initialData.progress}
+          initialNeedsPinSetup={initialData.needsPinSetup}
           dbConfigured={initialData.dbConfigured}
           dbError={initialData.dbError}
         >

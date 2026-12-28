@@ -93,6 +93,27 @@ export function verifySessionCookieValue(raw: string): string | null {
   return username;
 }
 
+export interface SessionCookieState {
+  username: string;
+  signed: boolean;
+}
+
+export function parseSessionCookieValue(raw: string): SessionCookieState | null {
+  if (!raw || typeof raw !== "string") return null;
+  const verified = verifySessionCookieValue(raw);
+  if (verified) return { username: verified, signed: true };
+  const normalized = normalizeUsername(raw);
+  if (isValidUsername(normalized)) return { username: normalized, signed: false };
+  return null;
+}
+
+export async function getSessionCookieState(): Promise<SessionCookieState | null> {
+  const store = await cookies();
+  const raw = store.get(USER_COOKIE_NAME)?.value;
+  if (!raw) return null;
+  return parseSessionCookieValue(raw);
+}
+
 export async function getSessionUsername(): Promise<string | null> {
   const store = await cookies();
   const raw = store.get(USER_COOKIE_NAME)?.value;
