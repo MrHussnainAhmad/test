@@ -10,6 +10,7 @@ import {
   VideoOff,
 } from "lucide-react";
 import type { TopicItem, VideoRecord, VideoSummary } from "@/types/syllabus";
+import { getTopicSearchKeywords } from "@/lib/topic-keywords";
 import { useStudyProgress } from "@/components/StudyProgressProvider";
 
 interface TopicRowProps {
@@ -78,6 +79,7 @@ export function TopicRow({
 
   const hasVideo =
     videoSummary?.status === "verified" && Boolean(videoSummary.url);
+  const searchKeywords = getTopicSearchKeywords(topic);
 
   const accentVar =
     accent === "emerald"
@@ -174,6 +176,34 @@ export function TopicRow({
             >
               {topic.mcqFocus}
             </p>
+            <div
+              className="mt-1.5 flex flex-wrap items-center gap-1.5"
+              onClick={(e) => e.stopPropagation()}
+            >
+              <span
+                className="font-mono text-[10px] font-medium uppercase tracking-wider"
+                style={{ color: "var(--text-muted)" }}
+              >
+                YT:
+              </span>
+              {searchKeywords.map((kw) => (
+                <a
+                  key={kw}
+                  href={`https://www.youtube.com/results?search_query=${encodeURIComponent(kw)}`}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  title={`Search YouTube for "${kw}"`}
+                  className="inline-flex items-center rounded px-1.5 py-0.5 font-mono text-[10.5px] leading-tight transition-colors hover:bg-[var(--bg-subtle)] hover:text-[var(--text-primary)]"
+                  style={{
+                    color: "var(--text-muted)",
+                    border: "1px solid var(--border-subtle)",
+                    opacity: checked ? 0.6 : 1,
+                  }}
+                >
+                  {kw}
+                </a>
+              ))}
+            </div>
           </div>
         </div>
 

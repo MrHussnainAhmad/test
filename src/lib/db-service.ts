@@ -31,7 +31,14 @@ import {
   seedDatabase,
   type ProgressUpdateInput,
 } from "@/lib/seed-core";
-import { isValidUsername, normalizeUsername } from "@/lib/user-session";
+import {
+  hashPin,
+  isValidPin,
+  isValidUsername,
+  normalizePin,
+  normalizeUsername,
+  verifyPin,
+} from "@/lib/user-session";
 
 export { COLLECTIONS, seedDatabase, type ProgressUpdateInput };
 
@@ -41,6 +48,26 @@ export class UsernameTakenError extends Error {
     this.name = "UsernameTakenError";
   }
 }
+
+export class InvalidPinError extends Error {
+  constructor() {
+    super("PIN must be 4–8 digits.");
+    this.name = "InvalidPinError";
+  }
+}
+
+export class PinAlreadySetError extends Error {
+  constructor(username: string) {
+    super(`PIN is already set for "@${username}". Sign in with your PIN.`);
+    this.name = "PinAlreadySetError";
+  }
+}
+
+export type AuthResult =
+  | { status: "not_found" }
+  | { status: "needs_pin_setup"; user: UserProfile }
+  | { status: "invalid_pin" }
+  | { status: "ok"; user: UserProfile; progress: ProgressMap };
 
 export async function getUserByUsername(
   db: Db,
@@ -60,10 +87,12 @@ export async function getUserByUsername(
 
 export async function createUser(
   rawName: string,
-  rawUsername: string
+  rawUsername: string,
+  rawPin: string
 ): Promise<UserProfile> {
   const username = normalizeUsername(rawUsername);
   const name = rawName.trim().slice(0, 60);
+  const pin = normalizePin(rawPin);
   if (!name) {
     throw new Error("Please enter your name.");
   }
@@ -72,6 +101,9 @@ export async function createUser(
       "Username must be 2–30 characters (letters, numbers, _, ., -)."
     );
   }
+  if (!isValidPin(pin)) {
+    throw new InvalidPinError();
+  }
 
   const db = await getDb();
   const now = new Date();
@@ -79,6 +111,7 @@ export async function createUser(
     await db.collection(COLLECTIONS.users).insertOne({
       username,
       name,
+      pinHash: hashPin(pin),
       createdAt: now,
       lastActiveAt: now,
     });
@@ -96,21 +129,106 @@ export async function createUser(
   }
 }
 
-export async function findUserAndProgress(
-  rawUsername: string
-): Promise<{ user: UserProfile; progress: ProgressMap } | null> {
+export async function authenticateUser(
+  rawUsername: string,
+  rawPin: string
+): Promise<AuthResult> {
   const username = normalizeUsername(rawUsername);
-  if (!isValidUsername(username)) return null;
+  if (!isValidUsername(username)) return { status: "not_found" };
 
   const db = await getDb();
   // Single parallel round trip instead of two sequential Atlas calls
-  const [user, progress] = await Promise.all([
-    getUserByUsername(db, username),
+  const [doc, progress] = await Promise.all([
+    db
+      .collection(COLLECTIONS.users)
+      .findOne(
+        { username },
+        { projection: { _id: 0, username: 1, name: 1, pinHash: 1 } }
+      ),
     getProgressMapFromDb(db, username),
   ]);
-  if (!user) return null;
 
-  return { user, progress };
+  if (
+    !doc ||
+    typeof doc.username !== "string" ||
+    typeof doc.name !== "string"
+  ) {
+    return { status: "not_found" };
+  }
+
+  const user: UserProfile = { username: doc.username, name: doc.name };
+  const storedHash =
+    typeof doc.pinHash === "string" && doc.pinHash.length > 0
+      ? doc.pinHash
+      : null;
+
+  if (!storedHash) {
+    return { status: "needs_pin_setup", user };
+  }
+
+  const pin = normalizePin(rawPin);
+  if (!pin || !verifyPin(pin, storedHash)) {
+    return { status: "invalid_pin" };
+  }
+
+  return { status: "ok", user, progress };
+}
+
+export async function setPinForLegacyUser(
+  rawUsername: string,
+  rawPin: string
+): Promise<{ user: UserProfile; progress: ProgressMap } | null> {
+  const username = normalizeUsername(rawUsername);
+  const pin = normalizePin(rawPin);
+  if (!isValidUsername(username)) return null;
+  if (!isValidPin(pin)) {
+    throw new InvalidPinError();
+  }
+
+  const db = await getDb();
+  const updated = await db.collection(COLLECTIONS.users).findOneAndUpdate(
+    {
+      username,
+      $or: [
+        { pinHash: { $exists: false } },
+        { pinHash: null },
+        { pinHash: "" },
+      ],
+    },
+    {
+      $set: {
+        pinHash: hashPin(pin),
+        lastActiveAt: new Date(),
+      },
+    },
+    {
+      returnDocument: "after",
+      projection: { _id: 0, username: 1, name: 1 },
+    }
+  );
+
+  if (!updated) {
+    const existing = await db
+      .collection(COLLECTIONS.users)
+      .findOne({ username }, { projection: { _id: 1 } });
+    if (existing) {
+      throw new PinAlreadySetError(username);
+    }
+    return null;
+  }
+
+  if (
+    typeof updated.username !== "string" ||
+    typeof updated.name !== "string"
+  ) {
+    return null;
+  }
+
+  const progress = await getProgressMapFromDb(db, username);
+  return {
+    user: { username: updated.username, name: updated.name },
+    progress,
+  };
 }
 
 export async function getProgressMapFromDb(

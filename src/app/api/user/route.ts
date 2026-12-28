@@ -1,34 +1,56 @@
 import { NextRequest, NextResponse } from "next/server";
 import {
+  InvalidPinError,
+  PinAlreadySetError,
   UsernameTakenError,
+  authenticateUser,
   createUser,
-  findUserAndProgress,
+  setPinForLegacyUser,
 } from "@/lib/db-service";
 import { isDatabaseConfigured } from "@/lib/mongodb";
 import {
-  USER_COOKIE_NAME,
+  clearSessionCookie,
+  isValidPin,
   isValidUsername,
+  normalizePin,
   normalizeUsername,
+  setSignedSessionCookie,
 } from "@/lib/user-session";
 
 export const dynamic = "force-dynamic";
 
-const SESSION_MAX_AGE_SECONDS = 60 * 60 * 24 * 400; // 400 days (browser maximum)
+const MAX_FAILED_ATTEMPTS = 10;
+const THROTTLE_WINDOW_MS = 5 * 60 * 1000;
+const WRONG_PIN_DELAY_MS = 200;
 
-function isSecureRequest(req: NextRequest): boolean {
-  const proto = req.headers.get("x-forwarded-proto");
-  if (proto) return proto.split(",")[0].trim() === "https";
-  return req.nextUrl.protocol === "https:";
+const failedAttempts = new Map<string, { count: number; resetAt: number }>();
+
+function isThrottled(username: string): boolean {
+  const entry = failedAttempts.get(username);
+  if (!entry) return false;
+  if (Date.now() > entry.resetAt) {
+    failedAttempts.delete(username);
+    return false;
+  }
+  return entry.count >= MAX_FAILED_ATTEMPTS;
 }
 
-function setUserCookie(req: NextRequest, res: NextResponse, username: string) {
-  res.cookies.set(USER_COOKIE_NAME, username, {
-    httpOnly: true,
-    sameSite: "lax",
-    path: "/",
-    maxAge: SESSION_MAX_AGE_SECONDS,
-    secure: isSecureRequest(req),
-  });
+function recordFailedAttempt(username: string): void {
+  const now = Date.now();
+  const entry = failedAttempts.get(username);
+  if (!entry || now > entry.resetAt) {
+    failedAttempts.set(username, { count: 1, resetAt: now + THROTTLE_WINDOW_MS });
+    return;
+  }
+  entry.count += 1;
+}
+
+function clearFailedAttempts(username: string): void {
+  failedAttempts.delete(username);
+}
+
+function sleep(ms: number): Promise<void> {
+  return new Promise((resolve) => setTimeout(resolve, ms));
 }
 
 export async function POST(req: NextRequest) {
@@ -50,10 +72,11 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: "Invalid request body." }, { status: 400 });
   }
 
-  const { mode, name, username: rawUsername } = body as {
+  const { mode, name, username: rawUsername, pin: rawPin } = body as {
     mode?: string;
     name?: string;
     username?: string;
+    pin?: string;
   };
 
   if (typeof rawUsername !== "string") {
@@ -74,6 +97,8 @@ export async function POST(req: NextRequest) {
     );
   }
 
+  const pin = typeof rawPin === "string" ? normalizePin(rawPin) : "";
+
   try {
     if (mode === "create") {
       if (typeof name !== "string" || !name.trim()) {
@@ -82,15 +107,32 @@ export async function POST(req: NextRequest) {
           { status: 400 }
         );
       }
-      const user = await createUser(name, username);
+      if (!isValidPin(pin)) {
+        return NextResponse.json(
+          { error: "PIN must be 4–8 digits.", code: "INVALID_PIN" },
+          { status: 400 }
+        );
+      }
+      const user = await createUser(name, username, pin);
+      clearFailedAttempts(username);
       const res = NextResponse.json({ ok: true, user, progress: {} });
-      setUserCookie(req, res, user.username);
+      setSignedSessionCookie(req, res, user.username);
       return res;
     }
 
     if (mode === "login") {
-      const found = await findUserAndProgress(username);
-      if (!found) {
+      if (isThrottled(username)) {
+        return NextResponse.json(
+          {
+            error: "Too many failed PIN attempts. Try again in a few minutes.",
+            code: "TOO_MANY_ATTEMPTS",
+          },
+          { status: 429 }
+        );
+      }
+
+      const result = await authenticateUser(username, pin);
+      if (result.status === "not_found") {
         return NextResponse.json(
           {
             error: `No profile found for "@${username}". Create a new profile instead?`,
@@ -99,12 +141,60 @@ export async function POST(req: NextRequest) {
           { status: 404 }
         );
       }
+
+      if (result.status === "needs_pin_setup") {
+        return NextResponse.json({
+          ok: false,
+          needsPinSetup: true,
+          user: result.user,
+        });
+      }
+
+      if (result.status === "invalid_pin") {
+        recordFailedAttempt(username);
+        await sleep(WRONG_PIN_DELAY_MS);
+        return NextResponse.json(
+          { error: "Incorrect PIN. Try again.", code: "INVALID_PIN" },
+          { status: 401 }
+        );
+      }
+
+      clearFailedAttempts(username);
       const res = NextResponse.json({
         ok: true,
-        user: found.user,
-        progress: found.progress,
+        user: result.user,
+        progress: result.progress,
       });
-      setUserCookie(req, res, found.user.username);
+      setSignedSessionCookie(req, res, result.user.username);
+      return res;
+    }
+
+    if (mode === "set-pin") {
+      if (!isValidPin(pin)) {
+        return NextResponse.json(
+          { error: "PIN must be 4–8 digits.", code: "INVALID_PIN" },
+          { status: 400 }
+        );
+      }
+
+      const updated = await setPinForLegacyUser(username, pin);
+      if (!updated) {
+        return NextResponse.json(
+          {
+            error: `No profile found for "@${username}".`,
+            code: "USER_NOT_FOUND",
+          },
+          { status: 404 }
+        );
+      }
+
+      clearFailedAttempts(username);
+      const res = NextResponse.json({
+        ok: true,
+        user: updated.user,
+        progress: updated.progress,
+      });
+      setSignedSessionCookie(req, res, updated.user.username);
       return res;
     }
 
@@ -119,6 +209,18 @@ export async function POST(req: NextRequest) {
         { status: 409 }
       );
     }
+    if (err instanceof InvalidPinError) {
+      return NextResponse.json(
+        { error: err.message, code: "INVALID_PIN" },
+        { status: 400 }
+      );
+    }
+    if (err instanceof PinAlreadySetError) {
+      return NextResponse.json(
+        { error: err.message, code: "PIN_ALREADY_SET" },
+        { status: 409 }
+      );
+    }
     console.error("POST /api/user failed:", err);
     return NextResponse.json(
       { error: "Could not access database. Please try again." },
@@ -129,12 +231,6 @@ export async function POST(req: NextRequest) {
 
 export async function DELETE(req: NextRequest) {
   const res = NextResponse.json({ ok: true });
-  res.cookies.set(USER_COOKIE_NAME, "", {
-    httpOnly: true,
-    sameSite: "lax",
-    path: "/",
-    maxAge: 0,
-    secure: isSecureRequest(req),
-  });
+  clearSessionCookie(req, res);
   return res;
 }
