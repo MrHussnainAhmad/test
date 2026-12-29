@@ -11,6 +11,7 @@ import {
 } from "@/data/syllabus";
 import { getTopicSearchKeywords } from "@/lib/topic-keywords";
 import { preloadVideoThumbnail } from "@/lib/video-preload";
+import { buildTechnicalVideoQueue } from "@/lib/video-queue";
 import type { SubjectDefinition } from "@/types/syllabus";
 import { useStudyProgress } from "@/components/StudyProgressProvider";
 
@@ -38,6 +39,11 @@ export function DashboardClient({ videoLinks }: DashboardClientProps) {
     sessionCompletedCount,
   } = useStudyProgress();
   const [filter, setFilter] = useState<SubjectFilter>("all");
+
+  const videoQueue = useMemo(
+    () => buildTechnicalVideoQueue(TECHNICAL_SUBJECTS, videoLinks),
+    [videoLinks]
+  );
 
   // Dynamically identify next topic to study (most recently active incomplete subject, else first incomplete)
   const upNext = useMemo(() => {
@@ -372,16 +378,19 @@ export function DashboardClient({ videoLinks }: DashboardClientProps) {
                 }
                 onFocus={() => preloadVideoThumbnail(upNext.video!.videoId)}
                 onClick={() =>
-                  openVideoPlayer({
-                    topicId: upNext.topic.topicId,
-                    topicTitle: upNext.topic.title,
-                    videoId: upNext.video!.videoId,
-                    url: upNext.video!.url,
-                    title: upNext.video!.title,
-                    channel: upNext.video!.channel,
-                    duration: upNext.video!.duration,
-                    keywords: getTopicSearchKeywords(upNext.topic),
-                  })
+                  openVideoPlayer(
+                    {
+                      topicId: upNext.topic.topicId,
+                      topicTitle: upNext.topic.title,
+                      videoId: upNext.video!.videoId,
+                      url: upNext.video!.url,
+                      title: upNext.video!.title,
+                      channel: upNext.video!.channel,
+                      duration: upNext.video!.duration,
+                      keywords: getTopicSearchKeywords(upNext.topic),
+                    },
+                    videoQueue
+                  )
                 }
                 className="pressable inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-xs font-semibold transition-colors hover:bg-[var(--bg-subtle)]"
                 style={{

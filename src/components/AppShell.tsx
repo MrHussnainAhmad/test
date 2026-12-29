@@ -525,12 +525,12 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     return (
       <>
         {children}
+        <VideoPlayerModal />
         <ProfileGate
           open={authModalOpen}
           initialMode={authModalMode}
           onClose={closeAuthModal}
         />
-        <VideoPlayerModal />
         <SetPinModal />
       </>
     );
@@ -724,12 +724,12 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         open={resetOpen}
         onClose={() => setResetOpen(false)}
       />
+      <VideoPlayerModal />
       <ProfileGate
         open={authModalOpen}
         initialMode={authModalMode}
         onClose={closeAuthModal}
       />
-      <VideoPlayerModal />
       <SetPinModal />
     </div>
   );

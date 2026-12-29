@@ -1,17 +1,27 @@
 "use client";
 
 import React, { useEffect, useState } from "react";
-import { Check, ExternalLink, Loader2, X } from "lucide-react";
+import { ArrowRight, Check, ExternalLink, Loader2, X } from "lucide-react";
+import { preloadVideoThumbnail } from "@/lib/video-preload";
 import { useStudyProgress } from "@/components/StudyProgressProvider";
 
 export function VideoPlayerModal() {
-  const { activeVideo, closeVideoPlayer, isCompleted, toggleTopic } =
-    useStudyProgress();
+  const {
+    activeVideo,
+    nextVideo,
+    playNextVideo,
+    closeVideoPlayer,
+    isCompleted,
+    toggleTopic,
+  } = useStudyProgress();
   const [iframeLoaded, setIframeLoaded] = useState(false);
 
   useEffect(() => {
     setIframeLoaded(false);
-  }, [activeVideo?.videoId]);
+    if (nextVideo?.videoId) {
+      preloadVideoThumbnail(nextVideo.videoId);
+    }
+  }, [activeVideo?.videoId, nextVideo?.videoId]);
 
   useEffect(() => {
     if (!activeVideo) return;
@@ -159,26 +169,48 @@ export function VideoPlayerModal() {
               Open on YouTube
               <ExternalLink className="h-3 w-3" />
             </a>
-            <button
-              type="button"
-              onClick={() => toggleTopic(activeVideo.topicId)}
-              className="pressable inline-flex items-center gap-1.5 rounded-md px-3 py-1.5 text-xs font-medium"
-              style={
-                checked
-                  ? {
-                      backgroundColor: "var(--accent-sec2-soft)",
-                      color: "var(--accent-sec2-text)",
-                      border: "1px solid var(--accent-sec2)",
-                    }
-                  : {
-                      backgroundColor: "var(--text-primary)",
-                      color: "var(--bg-surface)",
-                    }
-              }
-            >
-              <Check className="h-3.5 w-3.5" />
-              {checked ? "Completed" : "Mark complete"}
-            </button>
+            {checked && nextVideo ? (
+              <button
+                type="button"
+                onClick={playNextVideo}
+                title={`Next: ${nextVideo.topicTitle}`}
+                className="pressable inline-flex items-center gap-1.5 rounded-md px-3 py-1.5 text-xs font-medium"
+                style={{
+                  backgroundColor: "var(--text-primary)",
+                  color: "var(--bg-surface)",
+                }}
+              >
+                Next video
+                <ArrowRight className="h-3.5 w-3.5" />
+              </button>
+            ) : checked ? (
+              <button
+                type="button"
+                onClick={() => toggleTopic(activeVideo.topicId)}
+                className="pressable inline-flex items-center gap-1.5 rounded-md px-3 py-1.5 text-xs font-medium"
+                style={{
+                  backgroundColor: "var(--accent-sec2-soft)",
+                  color: "var(--accent-sec2-text)",
+                  border: "1px solid var(--accent-sec2)",
+                }}
+              >
+                <Check className="h-3.5 w-3.5" />
+                Completed
+              </button>
+            ) : (
+              <button
+                type="button"
+                onClick={() => toggleTopic(activeVideo.topicId)}
+                className="pressable inline-flex items-center gap-1.5 rounded-md px-3 py-1.5 text-xs font-medium"
+                style={{
+                  backgroundColor: "var(--text-primary)",
+                  color: "var(--bg-surface)",
+                }}
+              >
+                <Check className="h-3.5 w-3.5" />
+                Mark complete
+              </button>
+            )}
           </div>
         </div>
       </div>

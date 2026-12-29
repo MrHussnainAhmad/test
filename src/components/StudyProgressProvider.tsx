@@ -72,7 +72,12 @@ interface StudyProgressContextValue {
   openAuthModal: (mode?: "create" | "login") => void;
   closeAuthModal: () => void;
   activeVideo: ActiveVideoPayload | null;
-  openVideoPlayer: (payload: ActiveVideoPayload) => void;
+  nextVideo: ActiveVideoPayload | null;
+  openVideoPlayer: (
+    payload: ActiveVideoPayload,
+    queue?: ActiveVideoPayload[]
+  ) => void;
+  playNextVideo: () => void;
   closeVideoPlayer: () => void;
   stats: ProgressStats;
   sessionCompletedCount: number;
@@ -146,10 +151,29 @@ export function StudyProgressProvider({
   const [activeVideo, setActiveVideo] = useState<ActiveVideoPayload | null>(
     null
   );
+  const [videoQueue, setVideoQueue] = useState<ActiveVideoPayload[]>([]);
 
-  const openVideoPlayer = useCallback((payload: ActiveVideoPayload) => {
-    setActiveVideo(payload);
-  }, []);
+  const openVideoPlayer = useCallback(
+    (payload: ActiveVideoPayload, queue?: ActiveVideoPayload[]) => {
+      setActiveVideo(payload);
+      setVideoQueue(queue && queue.length > 0 ? queue : [payload]);
+    },
+    []
+  );
+
+  const nextVideo = useMemo<ActiveVideoPayload | null>(() => {
+    if (!activeVideo || videoQueue.length === 0) return null;
+    const idx = videoQueue.findIndex(
+      (item) => item.topicId === activeVideo.topicId
+    );
+    if (idx < 0 || idx >= videoQueue.length - 1) return null;
+    return videoQueue[idx + 1];
+  }, [activeVideo, videoQueue]);
+
+  const playNextVideo = useCallback(() => {
+    if (!nextVideo) return;
+    setActiveVideo(nextVideo);
+  }, [nextVideo]);
 
   const closeVideoPlayer = useCallback(() => {
     setActiveVideo(null);
@@ -667,7 +691,9 @@ export function StudyProgressProvider({
       openAuthModal,
       closeAuthModal,
       activeVideo,
+      nextVideo,
       openVideoPlayer,
+      playNextVideo,
       closeVideoPlayer,
       stats,
       sessionCompletedCount,
@@ -697,7 +723,9 @@ export function StudyProgressProvider({
       openAuthModal,
       closeAuthModal,
       activeVideo,
+      nextVideo,
       openVideoPlayer,
+      playNextVideo,
       closeVideoPlayer,
       stats,
       sessionCompletedCount,

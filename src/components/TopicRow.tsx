@@ -12,11 +12,15 @@ import {
 import type { TopicItem, VideoRecord, VideoSummary } from "@/types/syllabus";
 import { getTopicSearchKeywords } from "@/lib/topic-keywords";
 import { preloadVideoThumbnail } from "@/lib/video-preload";
-import { useStudyProgress } from "@/components/StudyProgressProvider";
+import {
+  useStudyProgress,
+  type ActiveVideoPayload,
+} from "@/components/StudyProgressProvider";
 
 interface TopicRowProps {
   topic: TopicItem;
   videoSummary?: VideoSummary;
+  videoQueue?: ActiveVideoPayload[];
   accent: "indigo" | "emerald" | "amber";
   focused?: boolean;
   onFocus?: () => void;
@@ -26,6 +30,7 @@ interface TopicRowProps {
 export function TopicRow({
   topic,
   videoSummary,
+  videoQueue,
   accent,
   focused = false,
   onFocus,
@@ -228,16 +233,19 @@ export function TopicRow({
                   }
                   onFocus={() => preloadVideoThumbnail(videoSummary.videoId!)}
                   onClick={() =>
-                    openVideoPlayer({
-                      topicId: topic.topicId,
-                      topicTitle: topic.title,
-                      videoId: videoSummary.videoId!,
-                      url: videoSummary.url!,
-                      title: videoSummary.title,
-                      channel: videoSummary.channel,
-                      duration: videoSummary.duration,
-                      keywords: searchKeywords,
-                    })
+                    openVideoPlayer(
+                      {
+                        topicId: topic.topicId,
+                        topicTitle: topic.title,
+                        videoId: videoSummary.videoId!,
+                        url: videoSummary.url!,
+                        title: videoSummary.title,
+                        channel: videoSummary.channel,
+                        duration: videoSummary.duration,
+                        keywords: searchKeywords,
+                      },
+                      videoQueue
+                    )
                   }
                   title={`Watch Revision Video: ${videoSummary.title ?? topic.title}`}
                   aria-label={`Watch Revision Video for ${topic.title}`}

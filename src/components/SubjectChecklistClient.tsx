@@ -11,6 +11,7 @@ import {
 } from "lucide-react";
 import type { SubjectDefinition, VideoSummary } from "@/types/syllabus";
 import { getTopicSearchKeywords } from "@/lib/topic-keywords";
+import { buildSubjectVideoQueue } from "@/lib/video-queue";
 import { useStudyProgress } from "@/components/StudyProgressProvider";
 import { TopicRow } from "@/components/TopicRow";
 
@@ -53,6 +54,11 @@ export function SubjectChecklistClient({
     total: 0,
     pct: 0,
   };
+
+  const videoQueue = useMemo(
+    () => buildSubjectVideoQueue(subject, videoSummaries),
+    [subject, videoSummaries]
+  );
 
   // Flat list of currently visible topics for keyboard navigation
   const visibleTopicIds = useMemo(() => {
@@ -103,16 +109,19 @@ export function SubjectChecklistClient({
           const tObj = subject.groups
             .flatMap((g) => g.topics)
             .find((t) => t.topicId === tid);
-          openVideoPlayer({
-            topicId: tid,
-            topicTitle: tObj?.title ?? tid,
-            videoId: vid.videoId,
-            url: vid.url,
-            title: vid.title,
-            channel: vid.channel,
-            duration: vid.duration,
-            keywords: tObj ? getTopicSearchKeywords(tObj) : undefined,
-          });
+          openVideoPlayer(
+            {
+              topicId: tid,
+              topicTitle: tObj?.title ?? tid,
+              videoId: vid.videoId,
+              url: vid.url,
+              title: vid.title,
+              channel: vid.channel,
+              duration: vid.duration,
+              keywords: tObj ? getTopicSearchKeywords(tObj) : undefined,
+            },
+            videoQueue
+          );
         }
       } else if (key === "n" && focusedIndex >= 0 && focusedIndex < visibleTopicIds.length) {
         e.preventDefault();
@@ -122,7 +131,7 @@ export function SubjectChecklistClient({
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [focusedIndex, openVideoPlayer, subject.groups, toggleTopic, videoSummaries, visibleTopicIds]);
+  }, [focusedIndex, openVideoPlayer, subject.groups, toggleTopic, videoQueue, videoSummaries, visibleTopicIds]);
 
   const handleResetSubject = async () => {
     setResetting(true);
@@ -382,6 +391,7 @@ export function SubjectChecklistClient({
                         key={topic.topicId}
                         topic={topic}
                         videoSummary={videoSummaries[topic.topicId]}
+                        videoQueue={videoQueue}
                         accent={accent}
                         focused={focusedIndex === rowIdx}
                         onFocus={() => setFocusedIndex(rowIdx)}

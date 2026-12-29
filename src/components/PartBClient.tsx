@@ -5,6 +5,7 @@ import Link from "next/link";
 import { ArrowLeft, RotateCcw } from "lucide-react";
 import type { SubjectDefinition, VideoSummary } from "@/types/syllabus";
 import { getTopicSearchKeywords } from "@/lib/topic-keywords";
+import { buildSubjectVideoQueue } from "@/lib/video-queue";
 import { useStudyProgress } from "@/components/StudyProgressProvider";
 import { TopicRow } from "@/components/TopicRow";
 
@@ -77,6 +78,11 @@ export function PartBClient({ subject, videoSummaries }: PartBClientProps) {
   const [focusedIndex, setFocusedIndex] = useState(-1);
   const [noteSignals, setNoteSignals] = useState<Record<string, number>>({});
 
+  const videoQueue = useMemo(
+    () => buildSubjectVideoQueue(subject, videoSummaries),
+    [subject, videoSummaries]
+  );
+
   const allTopicIds = useMemo(
     () => subject.groups.flatMap((g) => g.topics.map((t) => t.topicId)),
     [subject.groups]
@@ -105,16 +111,19 @@ export function PartBClient({ subject, videoSummaries }: PartBClientProps) {
           const tObj = subject.groups
             .flatMap((g) => g.topics)
             .find((t) => t.topicId === tid);
-          openVideoPlayer({
-            topicId: tid,
-            topicTitle: tObj?.title ?? tid,
-            videoId: vid.videoId,
-            url: vid.url,
-            title: vid.title,
-            channel: vid.channel,
-            duration: vid.duration,
-            keywords: tObj ? getTopicSearchKeywords(tObj) : undefined,
-          });
+          openVideoPlayer(
+            {
+              topicId: tid,
+              topicTitle: tObj?.title ?? tid,
+              videoId: vid.videoId,
+              url: vid.url,
+              title: vid.title,
+              channel: vid.channel,
+              duration: vid.duration,
+              keywords: tObj ? getTopicSearchKeywords(tObj) : undefined,
+            },
+            videoQueue
+          );
         }
       } else if (key === "n" && focusedIndex >= 0) {
         e.preventDefault();
@@ -124,7 +133,7 @@ export function PartBClient({ subject, videoSummaries }: PartBClientProps) {
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [allTopicIds, focusedIndex, openVideoPlayer, subject.groups, toggleTopic, videoSummaries]);
+  }, [allTopicIds, focusedIndex, openVideoPlayer, subject.groups, toggleTopic, videoQueue, videoSummaries]);
 
   const handleReset = async () => {
     setResetting(true);
@@ -293,6 +302,7 @@ export function PartBClient({ subject, videoSummaries }: PartBClientProps) {
                       key={topic.topicId}
                       topic={topic}
                       videoSummary={videoSummaries[topic.topicId]}
+                      videoQueue={videoQueue}
                       accent="amber"
                       focused={focusedIndex === rowIdx}
                       onFocus={() => setFocusedIndex(rowIdx)}
