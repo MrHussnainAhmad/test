@@ -156,13 +156,22 @@ export function SubjectChecklistClient({
     <div className="space-y-6">
       {/* Breadcrumb */}
       <div className="flex items-center justify-between text-xs" style={{ color: "var(--text-muted)" }}>
-        <Link
-          href="/"
-          className="inline-flex items-center gap-1.5 transition-colors hover:text-[var(--text-primary)]"
-        >
-          <ArrowLeft className="h-3.5 w-3.5" />
-          Overview
-        </Link>
+        <div className="flex items-center gap-2">
+          <Link
+            href="/"
+            className="inline-flex items-center gap-1.5 transition-colors hover:text-[var(--text-primary)]"
+          >
+            <ArrowLeft className="h-3.5 w-3.5" />
+            Overview
+          </Link>
+          <span>/</span>
+          <Link
+            href="/subjects"
+            className="transition-colors hover:text-[var(--text-primary)]"
+          >
+            Subjects
+          </Link>
+        </div>
         <Link
           href={`/syllabus-pdf?page=${subject.pdfPage}`}
           className="font-mono text-[11px] underline-offset-2 transition-colors hover:text-[var(--text-primary)] hover:underline"

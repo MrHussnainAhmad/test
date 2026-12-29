@@ -5,6 +5,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import {
   AlertCircle,
+  BookOpen,
   FileText,
   HelpCircle,
   LayoutGrid,
@@ -116,6 +117,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 
   const mobileTitle = (() => {
     if (pathname === "/") return "NSCT 2027";
+    if (pathname === "/subjects") return "Subjects";
     if (pathname === "/syllabus-pdf") return "Syllabus PDF";
     if (pathname === "/faq") return "FAQs";
     if (pathname === "/race") return "Study Race";
@@ -223,6 +225,25 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               style={{ color: "var(--text-muted)" }}
             >
               {stats.overallPct}%
+            </span>
+          </Link>
+
+          <Link
+            href="/subjects"
+            onClick={() => setMobileOpen(false)}
+            className="flex items-center justify-between rounded-md px-2 py-1.5 text-[12.5px] font-medium transition-colors hover:bg-[var(--bg-subtle)]"
+            style={
+              pathname === "/subjects"
+                ? {
+                    backgroundColor: "var(--bg-subtle)",
+                    color: "var(--text-primary)",
+                  }
+                : { color: "var(--text-secondary)" }
+            }
+          >
+            <span className="flex items-center gap-2">
+              <BookOpen className="h-3.5 w-3.5" style={{ color: "var(--text-muted)" }} />
+              All Subjects
             </span>
           </Link>
 

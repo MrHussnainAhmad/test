@@ -103,6 +103,12 @@ export default async function SubjectPage({
           {
             "@type": "ListItem",
             position: 2,
+            name: "Subjects",
+            item: `${SITE_URL}/subjects`,
+          },
+          {
+            "@type": "ListItem",
+            position: 3,
             name: subject.name,
             item: subjectUrl,
           },

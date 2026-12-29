@@ -113,12 +113,12 @@ export function LandingClient() {
             style={{ color: "var(--text-secondary)" }}
             aria-label="Primary navigation"
           >
-            <a
-              href="#subjects"
+            <Link
+              href="/subjects"
               className="transition-colors hover:text-[var(--text-primary)]"
             >
               Subjects
-            </a>
+            </Link>
             <Link
               href="/syllabus-pdf"
               className="transition-colors hover:text-[var(--text-primary)]"
@@ -301,13 +301,18 @@ export function LandingClient() {
                 checklist, and play revision videos right here.
               </p>
             </div>
-            <span
-              className="inline-flex items-center gap-1.5 font-mono text-[11px]"
-              style={{ color: "var(--text-muted)" }}
-            >
-              <Play className="h-3 w-3 fill-current text-red-500" />
-              262 in-app revision videos
-            </span>
+            <div className="flex flex-wrap items-center gap-3 font-mono text-[11px]" style={{ color: "var(--text-muted)" }}>
+              <span className="inline-flex items-center gap-1.5">
+                <Play className="h-3 w-3 fill-current text-red-500" />
+                262 in-app revision videos
+              </span>
+              <Link
+                href="/subjects"
+                className="underline-offset-2 transition-colors hover:text-[var(--text-primary)] hover:underline"
+              >
+                All outlines →
+              </Link>
+            </div>
           </div>
 
           <div className="hairline-panel overflow-hidden rounded-xl">
@@ -498,6 +503,12 @@ export function LandingClient() {
             </div>
           </div>
           <div className="flex flex-wrap items-center gap-4">
+            <Link
+              href="/subjects"
+              className="transition-colors hover:text-[var(--text-primary)]"
+            >
+              Subjects
+            </Link>
             <Link
               href="/syllabus-pdf"
               className="transition-colors hover:text-[var(--text-primary)]"
