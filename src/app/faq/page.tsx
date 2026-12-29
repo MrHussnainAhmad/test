@@ -3,12 +3,12 @@ import Link from "next/link";
 import { ArrowLeft, ArrowRight, FileText, HelpCircle } from "lucide-react";
 import { NSCT_FAQS, OG_IMAGE, SITE_NAME, SITE_URL } from "@/lib/site";
 
-const title = "HEC NSCT 2027 FAQs — Syllabus, Weightage, Part B & Prep Guide";
+const title = "HEC NSCT 2027 FAQs: Format, Weightage & Part B";
 const description =
-  "Answers to common HEC NSCT 2027 BS Computer Science questions: exam format, Part A subject weightages, Part B rubric, negative marking, official PDF, and privacy.";
+  "Clear answers on HEC NSCT 2027 BS CS exam format, Part A weightages, Part B rubric, negative marking, official PDF access, and account privacy.";
 
 export const metadata: Metadata = {
-  title,
+  title: { absolute: title },
   description,
   keywords: [
     "HEC NSCT FAQ",

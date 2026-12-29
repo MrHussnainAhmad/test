@@ -10,7 +10,8 @@
     "seed": "tsx scripts/seed.ts",
     "verify:syllabus": "tsx scripts/verify-syllabus.ts",
     "test:db": "tsx scripts/test-db-integration.ts",
-    "export:topics": "tsx scripts/export-topics.ts"
+    "export:topics": "tsx scripts/export-topics.ts",
+    "seo:indexnow": "tsx scripts/ping-indexnow.ts"
   },
   "dependencies": {
     "lucide-react": "^0.468.0",

@@ -24,12 +24,22 @@ export async function generateMetadata({
     (sum, g) => sum + g.topics.length,
     0
   );
-  const title = `${subject.name} — HEC NSCT 2027 Syllabus & Outline`;
-  const description = `${subject.name} (${subject.weightLabel}): ${topicCount} official HEC NSCT 2027 topics, verbatim outline, CLOs & short MCQ revision videos.`;
+  const fullTitle = `${subject.name} — HEC NSCT 2027 Syllabus`;
+  const midTitle = `${subject.name} — NSCT 2027 Syllabus`;
+  const title =
+    fullTitle.length <= 60
+      ? fullTitle
+      : midTitle.length <= 60
+        ? midTitle
+        : `${subject.name.split("&")[0].trim()} — NSCT 2027 Syllabus`;
+  let description = `${subject.name} (${subject.weightLabel}): ${topicCount} official HEC NSCT 2027 topics, verbatim outline, CLOs & MCQ revision videos.`;
+  if (description.length > 158) {
+    description = `${subject.name} (${subject.weightLabel}): ${topicCount} HEC NSCT 2027 topics, outline, CLOs & revision videos.`;
+  }
   const canonicalPath = `/subjects/${subject.slug}`;
 
   return {
-    title,
+    title: { absolute: title },
     description,
     keywords: [
       `NSCT ${subject.name}`,

@@ -4,12 +4,12 @@ import { OG_IMAGE, SITE_NAME, SITE_URL } from "@/lib/site";
 import { getVideoSummaryMap } from "@/lib/videos-data";
 import { PartBClient } from "@/components/PartBClient";
 
-const title = "Part B: Prompt-Writing Task — HEC NSCT 2027 Rubric & Checklist";
+const title = "NSCT 2027 Part B: Prompt-Writing Rubric & Checklist";
 const description =
-  "Official HEC NSCT 2027 Part B prompt-writing preparation: C1–C5 100-mark rubric, 7-point checklist, crediting rules, result bands, and short revision videos.";
+  "Official HEC NSCT 2027 Part B prompt-writing preparation: C1–C5 100-mark rubric, 7-point checklist, crediting rules, result bands, and revision videos.";
 
 export const metadata: Metadata = {
-  title,
+  title: { absolute: title },
   description,
   keywords: [
     "NSCT Part B prompt writing",

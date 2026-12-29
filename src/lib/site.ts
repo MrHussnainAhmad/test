@@ -4,7 +4,7 @@ export const SITE_URL = (
 ).replace(/\/+$/, "");
 
 export const SITE_TITLE =
-  "HEC NSCT 2027 Syllabus, Outlines & Study Checklist (BS CS)";
+  "HEC NSCT 2027 Syllabus, Outlines & Checklist (BS CS)";
 
 export const OG_IMAGE = {
   url: "/opengraph-image",
@@ -14,7 +14,7 @@ export const OG_IMAGE = {
 };
 
 export const SITE_DESCRIPTION =
-  "Free HEC NSCT 2027 BS Computer Science preparation: complete official HEC syllabus outlines for all 13 subjects, embedded official PDF, Part B prompt-writing rubric, and in-app revision videos.";
+  "Official HEC NSCT 2027 BS Computer Science syllabus outlines for all 13 subjects, embedded official PDF, Part B rubric, and in-app revision videos.";
 
 export const LOCAL_PDF_PATH = "/docs/hec-nsct-2027-syllabus.pdf";
 

@@ -20,12 +20,12 @@ import {
 import { OG_IMAGE, SITE_NAME, SITE_URL } from "@/lib/site";
 import type { SubjectDefinition } from "@/types/syllabus";
 
-const title = "All 13 HEC NSCT 2027 Subjects & Syllabus Outlines (BS CS)";
+const title = "All 13 HEC NSCT 2027 Subjects & Outlines (BS CS)";
 const description =
-  "Complete directory of all 13 official HEC NSCT 2027 BS Computer Science subjects plus Part B prompt-writing: official weightages, credit hours, prerequisites, verbatim outlines, and 262 revision topics.";
+  "Directory of all 13 official HEC NSCT 2027 BS CS subjects and Part B: weightages, credit hours, prerequisites, verbatim outlines, and revision topics.";
 
 export const metadata: Metadata = {
-  title,
+  title: { absolute: title },
   description,
   keywords: [
     "HEC NSCT 2027 subjects",
