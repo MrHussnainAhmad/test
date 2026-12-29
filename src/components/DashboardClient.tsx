@@ -2,26 +2,40 @@
 
 import React, { useMemo, useState } from "react";
 import Link from "next/link";
-import { ArrowRight, Check, ChevronRight, ExternalLink, Play } from "lucide-react";
+import { ArrowRight, Check, ChevronRight, Play } from "lucide-react";
 import {
   PART_B_SUBJECT,
   SECTION_1_SUBJECTS,
   SECTION_2_SUBJECTS,
   TECHNICAL_SUBJECTS,
 } from "@/data/syllabus";
-import { HOME_FAQS, OFFICIAL_HEC_PDF_URL } from "@/lib/site";
+import { getTopicSearchKeywords } from "@/lib/topic-keywords";
 import type { SubjectDefinition } from "@/types/syllabus";
 import { useStudyProgress } from "@/components/StudyProgressProvider";
 
 type SubjectFilter = "all" | "in-progress" | "not-started" | "completed";
 
+export interface DashboardVideoInfo {
+  videoId: string;
+  url: string;
+  title: string | null;
+  channel: string | null;
+  duration: string | null;
+}
+
 interface DashboardClientProps {
-  videoLinks: Record<string, { url: string | null; duration: string | null }>;
+  videoLinks: Record<string, DashboardVideoInfo>;
 }
 
 export function DashboardClient({ videoLinks }: DashboardClientProps) {
-  const { stats, isCompleted, toggleTopic, progress, sessionCompletedCount } =
-    useStudyProgress();
+  const {
+    stats,
+    isCompleted,
+    toggleTopic,
+    openVideoPlayer,
+    progress,
+    sessionCompletedCount,
+  } = useStudyProgress();
   const [filter, setFilter] = useState<SubjectFilter>("all");
 
   // Dynamically identify next topic to study (most recently active incomplete subject, else first incomplete)
@@ -349,11 +363,21 @@ export function DashboardClient({ videoLinks }: DashboardClientProps) {
           </div>
 
           <div className="flex shrink-0 items-center gap-2 pl-8 sm:pl-0">
-            {upNext.video?.url && (
-              <a
-                href={upNext.video.url}
-                target="_blank"
-                rel="noopener noreferrer"
+            {upNext.video?.videoId && (
+              <button
+                type="button"
+                onClick={() =>
+                  openVideoPlayer({
+                    topicId: upNext.topic.topicId,
+                    topicTitle: upNext.topic.title,
+                    videoId: upNext.video!.videoId,
+                    url: upNext.video!.url,
+                    title: upNext.video!.title,
+                    channel: upNext.video!.channel,
+                    duration: upNext.video!.duration,
+                    keywords: getTopicSearchKeywords(upNext.topic),
+                  })
+                }
                 className="pressable inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-xs font-semibold transition-colors hover:bg-[var(--bg-subtle)]"
                 style={{
                   backgroundColor: "var(--bg-surface)",
@@ -369,7 +393,7 @@ export function DashboardClient({ videoLinks }: DashboardClientProps) {
                     {upNext.video.duration}
                   </span>
                 )}
-              </a>
+              </button>
             )}
             <Link
               href={`/subjects/${upNext.subject.slug}#${upNext.topic.topicId}`}
@@ -547,59 +571,22 @@ export function DashboardClient({ videoLinks }: DashboardClientProps) {
         </Link>
       </section>
 
-      {/* HEC NSCT 2027 Exam Guide & FAQ (always visible in SSR HTML) */}
-      <section
-        id="nsct-faq"
-        className="hairline-panel overflow-hidden rounded-xl"
-      >
-        <div className="flex flex-wrap items-center justify-between gap-2 px-4 py-3">
-          <h2
-            className="text-xs font-semibold"
-            style={{ color: "var(--text-primary)" }}
-          >
-            HEC NSCT 2027 Guide &amp; FAQ
-          </h2>
-          <a
-            href={OFFICIAL_HEC_PDF_URL}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="inline-flex items-center gap-1 font-mono text-[11px] transition-colors hover:text-[var(--text-primary)] hover:underline"
-            style={{ color: "var(--text-muted)" }}
-          >
-            Official HEC PDF
-            <ExternalLink className="h-3 w-3" />
-          </a>
-        </div>
-        <div>
-          {HOME_FAQS.map((faq) => (
-            <div
-              key={faq.question}
-              className="space-y-1 px-4 py-3.5 text-xs"
-              style={{ borderTop: "1px solid var(--border-subtle)" }}
-            >
-              <h3
-                className="font-semibold leading-snug"
-                style={{ color: "var(--text-primary)" }}
-              >
-                {faq.question}
-              </h3>
-              <p
-                className="leading-relaxed"
-                style={{ color: "var(--text-secondary)" }}
-              >
-                {faq.answer}
-              </p>
-            </div>
-          ))}
-        </div>
-      </section>
-
-      {/* Quiet 1-line exam note */}
+      {/* Quiet 1-line exam note + quick resource links */}
       <footer
-        className="pt-1 font-mono text-[11px] leading-relaxed"
+        className="flex flex-wrap items-center justify-between gap-2 pt-1 font-mono text-[11px] leading-relaxed"
         style={{ color: "var(--text-muted)" }}
       >
-        Part A: 2h · ~50–70 MCQs · No negative marking · No calculators · C/C++, Java, Python, SQL · 64-bit (int 4B, double 8B, ptr 8B) · 1 MB = 10⁶ B
+        <span>
+          Part A: 2h · ~50–70 MCQs · No negative marking · No calculators · C/C++, Java, Python, SQL · 64-bit (int 4B, double 8B, ptr 8B) · 1 MB = 10⁶ B
+        </span>
+        <span className="flex shrink-0 items-center gap-3">
+          <Link href="/syllabus-pdf" className="hover:text-[var(--text-primary)] hover:underline">
+            Syllabus PDF
+          </Link>
+          <Link href="/faq" className="hover:text-[var(--text-primary)] hover:underline">
+            FAQs
+          </Link>
+        </span>
       </footer>
     </div>
   );

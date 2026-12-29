@@ -4,6 +4,7 @@ import React, { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { ArrowLeft, RotateCcw } from "lucide-react";
 import type { SubjectDefinition, VideoSummary } from "@/types/syllabus";
+import { getTopicSearchKeywords } from "@/lib/topic-keywords";
 import { useStudyProgress } from "@/components/StudyProgressProvider";
 import { TopicRow } from "@/components/TopicRow";
 
@@ -68,7 +69,8 @@ const SEVEN_POINT_CHECKLIST = [
 type RefTab = "rubric" | "checklist" | "rules";
 
 export function PartBClient({ subject, videoSummaries }: PartBClientProps) {
-  const { stats, isCompleted, toggleTopic, resetProgress } = useStudyProgress();
+  const { openVideoPlayer, stats, isCompleted, toggleTopic, resetProgress } =
+    useStudyProgress();
   const [activeTab, setActiveTab] = useState<RefTab>("rubric");
   const [resetConfirmOpen, setResetConfirmOpen] = useState(false);
   const [resetting, setResetting] = useState(false);
@@ -96,10 +98,23 @@ export function PartBClient({ subject, videoSummaries }: PartBClientProps) {
         e.preventDefault();
         toggleTopic(allTopicIds[focusedIndex]);
       } else if (key === "v" && focusedIndex >= 0) {
-        const vid = videoSummaries[allTopicIds[focusedIndex]];
-        if (vid?.status === "verified" && vid.url) {
+        const tid = allTopicIds[focusedIndex];
+        const vid = videoSummaries[tid];
+        if (vid?.status === "verified" && vid.url && vid.videoId) {
           e.preventDefault();
-          window.open(vid.url, "_blank", "noopener,noreferrer");
+          const tObj = subject.groups
+            .flatMap((g) => g.topics)
+            .find((t) => t.topicId === tid);
+          openVideoPlayer({
+            topicId: tid,
+            topicTitle: tObj?.title ?? tid,
+            videoId: vid.videoId,
+            url: vid.url,
+            title: vid.title,
+            channel: vid.channel,
+            duration: vid.duration,
+            keywords: tObj ? getTopicSearchKeywords(tObj) : undefined,
+          });
         }
       } else if (key === "n" && focusedIndex >= 0) {
         e.preventDefault();
@@ -109,7 +124,7 @@ export function PartBClient({ subject, videoSummaries }: PartBClientProps) {
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [allTopicIds, focusedIndex, toggleTopic, videoSummaries]);
+  }, [allTopicIds, focusedIndex, openVideoPlayer, subject.groups, toggleTopic, videoSummaries]);
 
   const handleReset = async () => {
     setResetting(true);

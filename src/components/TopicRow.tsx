@@ -33,6 +33,7 @@ export function TopicRow({
   const {
     user,
     openAuthModal,
+    openVideoPlayer,
     isCompleted,
     toggleTopic,
     getNote,
@@ -218,31 +219,69 @@ export function TopicRow({
         <div className="flex shrink-0 items-center gap-1 pl-7 sm:pl-3 sm:pt-0.5">
           {hasVideo && videoSummary?.url ? (
             <>
-              <a
-                href={videoSummary.url}
-                target="_blank"
-                rel="noopener noreferrer"
-                title={`Watch Revision Video: ${videoSummary.title ?? topic.title}`}
-                aria-label={`Watch Revision Video for ${topic.title}`}
-                className="pressable inline-flex h-7 items-center gap-1.5 rounded-md px-2.5 text-[11.5px] font-semibold transition-colors hover:bg-[var(--bg-subtle)]"
-                style={{
-                  backgroundColor: "var(--bg-surface)",
-                  border: "1px solid var(--border-strong)",
-                  color: "var(--text-primary)",
-                  boxShadow: "0 1px 2px rgba(0,0,0,0.04)",
-                }}
-              >
-                <Play className="h-2.5 w-2.5 fill-current text-red-500" />
-                <span>Watch</span>
-                {videoSummary.duration && (
-                  <span
-                    className="font-mono text-[10px] font-normal tabular-nums"
-                    style={{ color: "var(--text-muted)" }}
-                  >
-                    {videoSummary.duration}
-                  </span>
-                )}
-              </a>
+              {videoSummary.videoId ? (
+                <button
+                  type="button"
+                  onClick={() =>
+                    openVideoPlayer({
+                      topicId: topic.topicId,
+                      topicTitle: topic.title,
+                      videoId: videoSummary.videoId!,
+                      url: videoSummary.url!,
+                      title: videoSummary.title,
+                      channel: videoSummary.channel,
+                      duration: videoSummary.duration,
+                      keywords: searchKeywords,
+                    })
+                  }
+                  title={`Watch Revision Video: ${videoSummary.title ?? topic.title}`}
+                  aria-label={`Watch Revision Video for ${topic.title}`}
+                  className="pressable inline-flex h-7 items-center gap-1.5 rounded-md px-2.5 text-[11.5px] font-semibold transition-colors hover:bg-[var(--bg-subtle)]"
+                  style={{
+                    backgroundColor: "var(--bg-surface)",
+                    border: "1px solid var(--border-strong)",
+                    color: "var(--text-primary)",
+                    boxShadow: "0 1px 2px rgba(0,0,0,0.04)",
+                  }}
+                >
+                  <Play className="h-2.5 w-2.5 fill-current text-red-500" />
+                  <span>Watch</span>
+                  {videoSummary.duration && (
+                    <span
+                      className="font-mono text-[10px] font-normal tabular-nums"
+                      style={{ color: "var(--text-muted)" }}
+                    >
+                      {videoSummary.duration}
+                    </span>
+                  )}
+                </button>
+              ) : (
+                <a
+                  href={videoSummary.url}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  title={`Watch Revision Video: ${videoSummary.title ?? topic.title}`}
+                  aria-label={`Watch Revision Video for ${topic.title}`}
+                  className="pressable inline-flex h-7 items-center gap-1.5 rounded-md px-2.5 text-[11.5px] font-semibold transition-colors hover:bg-[var(--bg-subtle)]"
+                  style={{
+                    backgroundColor: "var(--bg-surface)",
+                    border: "1px solid var(--border-strong)",
+                    color: "var(--text-primary)",
+                    boxShadow: "0 1px 2px rgba(0,0,0,0.04)",
+                  }}
+                >
+                  <Play className="h-2.5 w-2.5 fill-current text-red-500" />
+                  <span>Watch</span>
+                  {videoSummary.duration && (
+                    <span
+                      className="font-mono text-[10px] font-normal tabular-nums"
+                      style={{ color: "var(--text-muted)" }}
+                    >
+                      {videoSummary.duration}
+                    </span>
+                  )}
+                </a>
+              )}
               <button
                 type="button"
                 onClick={handleToggleDetails}

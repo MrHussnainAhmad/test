@@ -2,13 +2,13 @@ import type { Metadata } from "next";
 import { PART_B_SUBJECT, TECHNICAL_SUBJECTS } from "@/data/syllabus";
 import { getAllVideos } from "@/lib/videos-data";
 import {
-  HOME_FAQS,
   SITE_DESCRIPTION,
   SITE_NAME,
   SITE_TITLE,
   SITE_URL,
 } from "@/lib/site";
-import { DashboardClient } from "@/components/DashboardClient";
+import { HomeSwitchClient } from "@/components/HomeSwitchClient";
+import type { DashboardVideoInfo } from "@/components/DashboardClient";
 
 export const metadata: Metadata = {
   title: SITE_TITLE,
@@ -19,13 +19,16 @@ export const metadata: Metadata = {
 };
 
 export default function HomePage() {
-  const videoLinks: Record<
-    string,
-    { url: string | null; duration: string | null }
-  > = {};
+  const videoLinks: Record<string, DashboardVideoInfo> = {};
   for (const v of getAllVideos()) {
-    if (v.status === "verified" && v.url) {
-      videoLinks[v.topicId] = { url: v.url, duration: v.duration };
+    if (v.status === "verified" && v.url && v.videoId) {
+      videoLinks[v.topicId] = {
+        videoId: v.videoId,
+        url: v.url,
+        title: v.title,
+        channel: v.channel,
+        duration: v.duration,
+      };
     }
   }
 
@@ -58,17 +61,6 @@ export default function HomePage() {
           },
         ],
       },
-      {
-        "@type": "FAQPage",
-        mainEntity: HOME_FAQS.map((faq) => ({
-          "@type": "Question",
-          name: faq.question,
-          acceptedAnswer: {
-            "@type": "Answer",
-            text: faq.answer,
-          },
-        })),
-      },
     ],
   };
 
@@ -80,7 +72,7 @@ export default function HomePage() {
           __html: JSON.stringify(jsonLd).replace(/</g, "\\u003c"),
         }}
       />
-      <DashboardClient videoLinks={videoLinks} />
+      <HomeSwitchClient videoLinks={videoLinks} />
     </>
   );
 }

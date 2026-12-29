@@ -5,6 +5,8 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import {
   AlertCircle,
+  FileText,
+  HelpCircle,
   LayoutGrid,
   LogOut,
   Menu,
@@ -26,6 +28,7 @@ import { ThemeToggle } from "@/components/ThemeToggle";
 import { CommandPalette } from "@/components/CommandPalette";
 import { ProfileGate } from "@/components/ProfileGate";
 import { SetPinModal } from "@/components/SetPinModal";
+import { VideoPlayerModal } from "@/components/VideoPlayerModal";
 
 function MicroRing({ pct, color }: { pct: number; color: string }) {
   const r = 5.5;
@@ -113,6 +116,8 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 
   const mobileTitle = (() => {
     if (pathname === "/") return "Nisaab360";
+    if (pathname === "/syllabus-pdf") return "Syllabus PDF";
+    if (pathname === "/faq") return "FAQs";
     if (pathname === "/race") return "Study Race";
     if (pathname === "/part-b") return "Part B";
     const slug = pathname.split("/subjects/")[1];
@@ -218,6 +223,44 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               style={{ color: "var(--text-muted)" }}
             >
               {stats.overallPct}%
+            </span>
+          </Link>
+
+          <Link
+            href="/syllabus-pdf"
+            onClick={() => setMobileOpen(false)}
+            className="flex items-center justify-between rounded-md px-2 py-1.5 text-[12.5px] font-medium transition-colors hover:bg-[var(--bg-subtle)]"
+            style={
+              pathname === "/syllabus-pdf"
+                ? {
+                    backgroundColor: "var(--bg-subtle)",
+                    color: "var(--text-primary)",
+                  }
+                : { color: "var(--text-secondary)" }
+            }
+          >
+            <span className="flex items-center gap-2">
+              <FileText className="h-3.5 w-3.5" style={{ color: "var(--text-muted)" }} />
+              Syllabus PDF
+            </span>
+          </Link>
+
+          <Link
+            href="/faq"
+            onClick={() => setMobileOpen(false)}
+            className="flex items-center justify-between rounded-md px-2 py-1.5 text-[12.5px] font-medium transition-colors hover:bg-[var(--bg-subtle)]"
+            style={
+              pathname === "/faq"
+                ? {
+                    backgroundColor: "var(--bg-subtle)",
+                    color: "var(--text-primary)",
+                  }
+                : { color: "var(--text-secondary)" }
+            }
+          >
+            <span className="flex items-center gap-2">
+              <HelpCircle className="h-3.5 w-3.5" style={{ color: "var(--text-muted)" }} />
+              FAQs
             </span>
           </Link>
 
@@ -477,6 +520,22 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     </div>
   );
 
+  // Guest landing page on "/" uses its own clean layout without sidebar chrome
+  if (!user && pathname === "/") {
+    return (
+      <>
+        {children}
+        <ProfileGate
+          open={authModalOpen}
+          initialMode={authModalMode}
+          onClose={closeAuthModal}
+        />
+        <VideoPlayerModal />
+        <SetPinModal />
+      </>
+    );
+  }
+
   return (
     <div
       className="min-h-screen"
@@ -670,6 +729,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         initialMode={authModalMode}
         onClose={closeAuthModal}
       />
+      <VideoPlayerModal />
       <SetPinModal />
     </div>
   );

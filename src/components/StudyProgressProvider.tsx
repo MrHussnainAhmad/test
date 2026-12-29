@@ -52,6 +52,17 @@ export interface ProgressStats {
   bySubject: Record<string, { completed: number; total: number; pct: number }>;
 }
 
+export interface ActiveVideoPayload {
+  topicId: string;
+  topicTitle: string;
+  videoId: string;
+  url: string;
+  title: string | null;
+  channel: string | null;
+  duration: string | null;
+  keywords?: string[];
+}
+
 interface StudyProgressContextValue {
   user: UserProfile | null;
   progress: ProgressMap;
@@ -60,6 +71,9 @@ interface StudyProgressContextValue {
   authModalMode: "create" | "login";
   openAuthModal: (mode?: "create" | "login") => void;
   closeAuthModal: () => void;
+  activeVideo: ActiveVideoPayload | null;
+  openVideoPlayer: (payload: ActiveVideoPayload) => void;
+  closeVideoPlayer: () => void;
   stats: ProgressStats;
   sessionCompletedCount: number;
   syncStatus: SyncStatus;
@@ -127,6 +141,18 @@ export function StudyProgressProvider({
 
   const closeAuthModal = useCallback(() => {
     setAuthModalOpen(false);
+  }, []);
+
+  const [activeVideo, setActiveVideo] = useState<ActiveVideoPayload | null>(
+    null
+  );
+
+  const openVideoPlayer = useCallback((payload: ActiveVideoPayload) => {
+    setActiveVideo(payload);
+  }, []);
+
+  const closeVideoPlayer = useCallback(() => {
+    setActiveVideo(null);
   }, []);
   const [syncStatus, setSyncStatus] = useState<SyncStatus>(
     !dbConfigured ? "unconfigured" : dbError ? "error" : "idle"
@@ -640,6 +666,9 @@ export function StudyProgressProvider({
       authModalMode,
       openAuthModal,
       closeAuthModal,
+      activeVideo,
+      openVideoPlayer,
+      closeVideoPlayer,
       stats,
       sessionCompletedCount,
       syncStatus,
@@ -667,6 +696,9 @@ export function StudyProgressProvider({
       authModalMode,
       openAuthModal,
       closeAuthModal,
+      activeVideo,
+      openVideoPlayer,
+      closeVideoPlayer,
       stats,
       sessionCompletedCount,
       syncStatus,

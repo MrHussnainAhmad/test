@@ -55,6 +55,7 @@ export interface VideoRecord {
 export interface VideoSummary {
   topicId: string;
   status: "verified" | "missing";
+  videoId: string | null;
   url: string | null;
   title: string | null;
   channel: string | null;

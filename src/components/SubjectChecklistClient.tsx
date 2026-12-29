@@ -10,6 +10,7 @@ import {
   RotateCcw,
 } from "lucide-react";
 import type { SubjectDefinition, VideoSummary } from "@/types/syllabus";
+import { getTopicSearchKeywords } from "@/lib/topic-keywords";
 import { useStudyProgress } from "@/components/StudyProgressProvider";
 import { TopicRow } from "@/components/TopicRow";
 
@@ -28,8 +29,14 @@ export function SubjectChecklistClient({
   prevSubject,
   nextSubject,
 }: SubjectChecklistClientProps) {
-  const { user, stats, isCompleted, toggleTopic, resetProgress } =
-    useStudyProgress();
+  const {
+    user,
+    openVideoPlayer,
+    stats,
+    isCompleted,
+    toggleTopic,
+    resetProgress,
+  } = useStudyProgress();
   const [filter, setFilter] = useState<FilterMode>("all");
   const [resetConfirmOpen, setResetConfirmOpen] = useState(false);
   const [resetting, setResetting] = useState(false);
@@ -89,10 +96,23 @@ export function SubjectChecklistClient({
         e.preventDefault();
         toggleTopic(visibleTopicIds[focusedIndex]);
       } else if (key === "v" && focusedIndex >= 0 && focusedIndex < visibleTopicIds.length) {
-        const vid = videoSummaries[visibleTopicIds[focusedIndex]];
-        if (vid?.status === "verified" && vid.url) {
+        const tid = visibleTopicIds[focusedIndex];
+        const vid = videoSummaries[tid];
+        if (vid?.status === "verified" && vid.url && vid.videoId) {
           e.preventDefault();
-          window.open(vid.url, "_blank", "noopener,noreferrer");
+          const tObj = subject.groups
+            .flatMap((g) => g.topics)
+            .find((t) => t.topicId === tid);
+          openVideoPlayer({
+            topicId: tid,
+            topicTitle: tObj?.title ?? tid,
+            videoId: vid.videoId,
+            url: vid.url,
+            title: vid.title,
+            channel: vid.channel,
+            duration: vid.duration,
+            keywords: tObj ? getTopicSearchKeywords(tObj) : undefined,
+          });
         }
       } else if (key === "n" && focusedIndex >= 0 && focusedIndex < visibleTopicIds.length) {
         e.preventDefault();
@@ -102,7 +122,7 @@ export function SubjectChecklistClient({
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [focusedIndex, toggleTopic, videoSummaries, visibleTopicIds]);
+  }, [focusedIndex, openVideoPlayer, subject.groups, toggleTopic, videoSummaries, visibleTopicIds]);
 
   const handleResetSubject = async () => {
     setResetting(true);
@@ -134,7 +154,12 @@ export function SubjectChecklistClient({
           <ArrowLeft className="h-3.5 w-3.5" />
           Overview
         </Link>
-        <span className="font-mono text-[11px]">HEC PDF · p.{subject.pdfPage}</span>
+        <Link
+          href={`/syllabus-pdf?page=${subject.pdfPage}`}
+          className="font-mono text-[11px] underline-offset-2 transition-colors hover:text-[var(--text-primary)] hover:underline"
+        >
+          HEC PDF · p.{subject.pdfPage}
+        </Link>
       </div>
 
       {/* Open Editorial Header */}
@@ -395,13 +420,14 @@ export function SubjectChecklistClient({
           >
             Official HEC NSCT 2027 Outline — {subject.name}
           </h2>
-          <span
-            className="font-mono text-[11px]"
+          <Link
+            href={`/syllabus-pdf?page=${subject.pdfPage}`}
+            className="font-mono text-[11px] underline-offset-2 transition-colors hover:text-[var(--text-primary)] hover:underline"
             style={{ color: "var(--text-muted)" }}
           >
             Cr {subject.creditHours} · Prereq: {subject.prerequisites} · PDF p.
             {subject.pdfPage}
-          </span>
+          </Link>
         </div>
 
         <div>

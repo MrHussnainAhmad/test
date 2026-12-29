@@ -7,7 +7,9 @@ export const SITE_TITLE =
   "Nisaab360 — HEC NSCT 2027 Syllabus, Outlines & Study Checklist (BS CS)";
 
 export const SITE_DESCRIPTION =
-  "Free HEC NSCT 2027 BS Computer Science preparation on Nisaab360: complete official HEC syllabus outlines for all 13 subjects, 262 topics, Part B prompt-writing rubric, and short YouTube revision videos.";
+  "Free HEC NSCT 2027 BS Computer Science preparation on Nisaab360: complete official HEC syllabus outlines for all 13 subjects, embedded official PDF, Part B prompt-writing rubric, and in-app revision videos.";
+
+export const LOCAL_PDF_PATH = "/docs/hec-nsct-2027-syllabus.pdf";
 
 export const OFFICIAL_HEC_PDF_URL =
   "https://www.hec.gov.pk/english/HECAnnouncements/Documents/NSCT/NSCT%202027%20-%20%20Framework%2C%20Design%20and%20Specification.pdf";
@@ -21,6 +23,7 @@ export const SITE_KEYWORDS = [
   "NSCT BS CS",
   "National Subject Competency Test",
   "HEC NSCT subjects",
+  "HEC NSCT 2027 PDF",
   "NSCT Part B prompt writing",
   "NSCT computer science syllabus",
   "Nisaab360",
@@ -31,11 +34,11 @@ export interface FaqItem {
   answer: string;
 }
 
-export const HOME_FAQS: FaqItem[] = [
+export const NSCT_FAQS: FaqItem[] = [
   {
     question: "What is the HEC NSCT 2027 exam for BS Computer Science?",
     answer:
-      "The HEC National Subject Competency Test (NSCT 2027) for BS Computer Science has two parts: Part A is a 2-hour MCQ exam (~50–70 MCQs, no negative marking, no calculators) covering 10 Computing Core and 3 BS CS Domain Core subjects, and Part B is a 30-minute, 100-mark prompt-writing task.",
+      "The HEC National Subject Competency Test (NSCT 2027) for BS Computer Science has two parts: Part A is a 2-hour MCQ exam (~50–70 MCQs) covering 10 Computing Core and 3 BS CS Domain Core subjects, and Part B is a 30-minute, 100-mark plain-text prompt-writing task.",
   },
   {
     question:
@@ -46,23 +49,48 @@ export const HOME_FAQS: FaqItem[] = [
   {
     question: "What is Part B (Prompt-Writing Task) in HEC NSCT 2027?",
     answer:
-      "Part B is a 30-minute, plain-text prompt-writing task worth 100 marks (300–600 words) graded separately from Part A across five criteria (C1–C5): knowledge application & abstraction (20), problem identification & formulation (25), design & evaluation (25), tools, techniques & limitations (20), and prompt craft & verifiability (10).",
+      "Part B is a 30-minute, plain-text prompt-writing task worth 100 marks (300–600 words) graded independently from Part A across five criteria (C1–C5): knowledge application & abstraction (20), problem identification & formulation (25), design & evaluation (25), tools, techniques & limitations (20), and prompt craft & verifiability (10).",
+  },
+  {
+    question: "Is there negative marking or calculator use in NSCT 2027?",
+    answer:
+      "Per the official HEC NSCT 2027 specification, Part A has no negative marking and calculators are not allowed.",
   },
   {
     question:
-      "Are the subject outlines on Nisaab360 from the official HEC NSCT 2027 PDF?",
+      "Which programming languages and machine assumptions does NSCT 2027 use?",
     answer:
-      "Yes. All 13 technical subjects, 252 technical topics, 10 Part B items, credit hours, CLOs, and verbatim syllabus outlines on Nisaab360 are taken directly from the official HEC NSCT 2027 Framework, Design and Specification PDF without unofficial additions.",
+      "Questions use C/C++, Java, Python, and SQL. Standard 64-bit assumptions apply where unspecified (int = 4 B, double = 8 B, pointer = 8 B) and 1 MB = 10⁶ bytes.",
+  },
+  {
+    question: "Where can I read or download the official HEC NSCT 2027 PDF?",
+    answer:
+      "You can read and download the complete 76-page official HEC NSCT 2027 Framework, Design and Specification PDF directly inside Nisaab360 on the Syllabus PDF page (/syllabus-pdf), with quick-jump buttons to each subject's exact page.",
+  },
+  {
+    question:
+      "Are the subject outlines on Nisaab360 accurate to the official HEC PDF?",
+    answer:
+      "Yes. All 13 technical subjects, 252 technical topics, 10 Part B items, credit hours, prerequisites, CLOs, and verbatim syllabus outlines on Nisaab360 are taken directly from the official HEC NSCT 2027 PDF without unofficial additions.",
   },
   {
     question:
       "Do I need to sign up, and does Nisaab360 store personal information?",
     answer:
-      "No. You can browse every subject outline, topic checklist, Part B rubric, and revision video freely without logging in. Sign-in is optional and temporary for your study progress only — just a chosen display name, username, and 4–8 digit PIN. No email, phone number, or personal information is collected or stored.",
+      "No. You can browse the landing page, all 13 subject outlines, the embedded official PDF, Part B rubric, FAQs, and revision videos freely without logging in. Sign-in is optional and temporary for your study progress only — just a chosen display name, username, and 4–8 digit PIN. No email, phone number, or personal information is collected or stored.",
   },
   {
-    question: "How do I use Nisaab360 to prepare for NSCT MCQs?",
+    question:
+      "Do I have to leave Nisaab360 to watch topic revision videos?",
     answer:
-      "Open any subject from the overview, read its official HEC outline and CLOs, watch the short verified YouTube revision video beside each topic (or click the related YT search keywords for alternative explanations), and optionally create a temporary study profile to check off completed topics and save short reminders.",
+      "No. Clicking Watch beside any topic opens an embedded privacy-enhanced YouTube player modal right inside Nisaab360 so you can revise, mark the topic complete, and move to the next topic without leaving the page. A fallback link to YouTube is also included if an uploader disables embedding.",
+  },
+  {
+    question: "How does the Study Race leaderboard protect my privacy?",
+    answer:
+      "The Study Race only shows your chosen display name and syllabus coverage percentages. Your login username and PIN are never returned by the leaderboard API or shown to other students.",
   },
 ];
+
+// Alias kept for backwards clarity where imported
+export const HOME_FAQS = NSCT_FAQS;

@@ -11,6 +11,7 @@ const VIDEO_SUMMARY_MAP: Record<string, VideoSummary> = Object.fromEntries(
     {
       topicId: v.topicId,
       status: v.status,
+      videoId: v.status === "verified" ? v.videoId : null,
       url: v.status === "verified" ? v.url : null,
       title: v.status === "verified" ? v.title : null,
       channel: v.status === "verified" ? v.channel : null,
