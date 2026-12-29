@@ -1,13 +1,59 @@
+import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import {
-  TECHNICAL_SUBJECTS,
-  getSubjectBySlug,
-} from "@/data/syllabus";
+import { TECHNICAL_SUBJECTS, getSubjectBySlug } from "@/data/syllabus";
+import { SITE_NAME, SITE_URL } from "@/lib/site";
 import { getVideoSummaryMap } from "@/lib/videos-data";
 import { SubjectChecklistClient } from "@/components/SubjectChecklistClient";
 
 export function generateStaticParams() {
   return TECHNICAL_SUBJECTS.map((s) => ({ slug: s.slug }));
+}
+
+export async function generateMetadata({
+  params,
+}: {
+  params: Promise<{ slug: string }>;
+}): Promise<Metadata> {
+  const { slug } = await params;
+  const subject = getSubjectBySlug(slug);
+  if (!subject || subject.section === "part-b") {
+    return {};
+  }
+
+  const topicCount = subject.groups.reduce(
+    (sum, g) => sum + g.topics.length,
+    0
+  );
+  const title = `${subject.name} — HEC NSCT 2027 Syllabus & Outline`;
+  const description = `${subject.name} (${subject.weightLabel}): ${topicCount} official HEC NSCT 2027 topics, verbatim outline, CLOs & short MCQ revision videos.`;
+  const canonicalPath = `/subjects/${subject.slug}`;
+
+  return {
+    title,
+    description,
+    keywords: [
+      `NSCT ${subject.name}`,
+      `HEC NSCT 2027 ${subject.name}`,
+      `${subject.name} syllabus outline`,
+      `BS CS ${subject.name}`,
+      `${subject.shortName} NSCT`,
+    ],
+    alternates: {
+      canonical: canonicalPath,
+    },
+    openGraph: {
+      type: "article",
+      url: `${SITE_URL}${canonicalPath}`,
+      title: `${title} | ${SITE_NAME}`,
+      description,
+      siteName: SITE_NAME,
+    },
+    twitter: {
+      card: "summary_large_image",
+      title: `${title} | ${SITE_NAME}`,
+      description,
+    },
+  };
 }
 
 export default async function SubjectPage({
@@ -39,12 +85,55 @@ export default async function SubjectPage({
       ? TECHNICAL_SUBJECTS[idx + 1]
       : undefined;
 
+  const subjectUrl = `${SITE_URL}/subjects/${subject.slug}`;
+  const jsonLd = {
+    "@context": "https://schema.org",
+    "@graph": [
+      {
+        "@type": "BreadcrumbList",
+        itemListElement: [
+          {
+            "@type": "ListItem",
+            position: 1,
+            name: SITE_NAME,
+            item: SITE_URL,
+          },
+          {
+            "@type": "ListItem",
+            position: 2,
+            name: subject.name,
+            item: subjectUrl,
+          },
+        ],
+      },
+      {
+        "@type": "Course",
+        name: `${subject.name} (HEC NSCT 2027)`,
+        description: subject.officialOutline,
+        url: subjectUrl,
+        provider: {
+          "@type": "Organization",
+          name: SITE_NAME,
+          url: SITE_URL,
+        },
+      },
+    ],
+  };
+
   return (
-    <SubjectChecklistClient
-      subject={subject}
-      videoSummaries={subjectVideoSummaries}
-      prevSubject={prev ? { slug: prev.slug, name: prev.name } : undefined}
-      nextSubject={next ? { slug: next.slug, name: next.name } : undefined}
-    />
+    <>
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{
+          __html: JSON.stringify(jsonLd).replace(/</g, "\\u003c"),
+        }}
+      />
+      <SubjectChecklistClient
+        subject={subject}
+        videoSummaries={subjectVideoSummaries}
+        prevSubject={prev ? { slug: prev.slug, name: prev.name } : undefined}
+        nextSubject={next ? { slug: next.slug, name: next.name } : undefined}
+      />
+    </>
   );
 }

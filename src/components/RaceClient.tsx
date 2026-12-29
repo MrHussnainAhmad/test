@@ -11,7 +11,7 @@ interface RaceClientProps {
 }
 
 export function RaceClient({ initialEntries }: RaceClientProps) {
-  const { stats, user } = useStudyProgress();
+  const { stats, user, openAuthModal } = useStudyProgress();
   const [entries, setEntries] = useState<RaceEntry[]>(initialEntries);
   const [refreshing, setRefreshing] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -151,6 +151,49 @@ export function RaceClient({ initialEntries }: RaceClientProps) {
         </div>
       )}
 
+      {!user ? (
+        <section className="hairline-panel space-y-3 rounded-xl px-5 py-8 text-center">
+          <p
+            className="text-sm font-semibold"
+            style={{ color: "var(--text-primary)" }}
+          >
+            Join the Study Race
+          </p>
+          <p
+            className="mx-auto max-w-md text-xs leading-relaxed"
+            style={{ color: "var(--text-secondary)" }}
+          >
+            Sign in with a temporary study profile to view and join the Study
+            Race. Only your chosen display name is shown — no personal info is
+            stored.
+          </p>
+          <div className="flex items-center justify-center gap-2 pt-1">
+            <button
+              type="button"
+              onClick={() => openAuthModal("create")}
+              className="pressable rounded-md px-3.5 py-2 text-xs font-medium"
+              style={{
+                backgroundColor: "var(--text-primary)",
+                color: "var(--bg-surface)",
+              }}
+            >
+              Create temporary profile
+            </button>
+            <button
+              type="button"
+              onClick={() => openAuthModal("login")}
+              className="pressable rounded-md px-3.5 py-2 text-xs font-medium transition-colors hover:bg-[var(--bg-subtle)]"
+              style={{
+                border: "1px solid var(--border-strong)",
+                color: "var(--text-secondary)",
+              }}
+            >
+              Sign in
+            </button>
+          </div>
+        </section>
+      ) : (
+      <>
       {/* Race Track Panel */}
       <section className="hairline-panel overflow-hidden rounded-xl">
         <div
@@ -299,6 +342,8 @@ export function RaceClient({ initialEntries }: RaceClientProps) {
         <p className="text-center text-xs" style={{ color: "var(--text-muted)" }}>
           Share the site link with your friends — once they join with a name, they appear in the race automatically.
         </p>
+      )}
+      </>
       )}
     </div>
   );

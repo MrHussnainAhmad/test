@@ -56,6 +56,10 @@ interface StudyProgressContextValue {
   user: UserProfile | null;
   progress: ProgressMap;
   needsPinSetup: boolean;
+  authModalOpen: boolean;
+  authModalMode: "create" | "login";
+  openAuthModal: (mode?: "create" | "login") => void;
+  closeAuthModal: () => void;
   stats: ProgressStats;
   sessionCompletedCount: number;
   syncStatus: SyncStatus;
@@ -111,6 +115,19 @@ export function StudyProgressProvider({
   const [needsPinSetup, setNeedsPinSetup] = useState<boolean>(
     initialNeedsPinSetup
   );
+  const [authModalOpen, setAuthModalOpen] = useState(false);
+  const [authModalMode, setAuthModalMode] = useState<"create" | "login">(
+    "create"
+  );
+
+  const openAuthModal = useCallback((mode: "create" | "login" = "create") => {
+    setAuthModalMode(mode);
+    setAuthModalOpen(true);
+  }, []);
+
+  const closeAuthModal = useCallback(() => {
+    setAuthModalOpen(false);
+  }, []);
   const [syncStatus, setSyncStatus] = useState<SyncStatus>(
     !dbConfigured ? "unconfigured" : dbError ? "error" : "idle"
   );
@@ -296,6 +313,10 @@ export function StudyProgressProvider({
 
   const setTopicCompleted = useCallback(
     (topicId: string, completed: boolean) => {
+      if (!user) {
+        openAuthModal("create");
+        return;
+      }
       setProgress((prev) => {
         const cur = prev[topicId] ?? EMPTY_ENTRY;
         if (cur.completed === completed) return prev;
@@ -311,11 +332,15 @@ export function StudyProgressProvider({
       });
       queueUpdate(topicId, { completed }, CHECKBOX_BATCH_MS);
     },
-    [queueUpdate]
+    [openAuthModal, queueUpdate, user]
   );
 
   const toggleTopic = useCallback(
     (topicId: string) => {
+      if (!user) {
+        openAuthModal("create");
+        return;
+      }
       let nextCompleted = false;
       setProgress((prev) => {
         const cur = prev[topicId] ?? EMPTY_ENTRY;
@@ -334,11 +359,15 @@ export function StudyProgressProvider({
       });
       queueUpdate(topicId, { completed: nextCompleted }, CHECKBOX_BATCH_MS);
     },
-    [queueUpdate]
+    [openAuthModal, queueUpdate, user]
   );
 
   const updateNote = useCallback(
     (topicId: string, note: string) => {
+      if (!user) {
+        openAuthModal("create");
+        return;
+      }
       const clipped = note.slice(0, 1000);
       setProgress((prev) => {
         const cur = prev[topicId] ?? EMPTY_ENTRY;
@@ -354,7 +383,7 @@ export function StudyProgressProvider({
       });
       queueUpdate(topicId, { note: clipped }, NOTE_DEBOUNCE_MS);
     },
-    [queueUpdate]
+    [openAuthModal, queueUpdate, user]
   );
 
   const retrySync = useCallback(() => {
@@ -570,6 +599,7 @@ export function StudyProgressProvider({
       setUser(nextUser);
       setProgress({ ...nextProgress });
       setNeedsPinSetup(false);
+      setAuthModalOpen(false);
       setSessionCompletedCount(0);
       setErrorMessage(null);
       setSyncStatus(dbConfigured ? "idle" : "unconfigured");
@@ -606,6 +636,10 @@ export function StudyProgressProvider({
       user,
       progress,
       needsPinSetup,
+      authModalOpen,
+      authModalMode,
+      openAuthModal,
+      closeAuthModal,
       stats,
       sessionCompletedCount,
       syncStatus,
@@ -629,6 +663,10 @@ export function StudyProgressProvider({
       user,
       progress,
       needsPinSetup,
+      authModalOpen,
+      authModalMode,
+      openAuthModal,
+      closeAuthModal,
       stats,
       sessionCompletedCount,
       syncStatus,

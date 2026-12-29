@@ -71,6 +71,10 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   const {
     user,
     switchUser,
+    authModalOpen,
+    authModalMode,
+    openAuthModal,
+    closeAuthModal,
     stats,
     syncStatus,
     errorMessage,
@@ -108,14 +112,15 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   }, []);
 
   const mobileTitle = (() => {
-    if (pathname === "/") return "NSCT 2027";
+    if (pathname === "/") return "Nisaab360";
     if (pathname === "/race") return "Study Race";
     if (pathname === "/part-b") return "Part B";
     const slug = pathname.split("/subjects/")[1];
-    return slug ? (SUBJECT_BY_SLUG[slug]?.shortName ?? "Subject") : "NSCT 2027";
+    return slug ? (SUBJECT_BY_SLUG[slug]?.shortName ?? "Subject") : "Nisaab360";
   })();
 
   const syncDot = (() => {
+    if (!user) return { color: "var(--border-strong)", label: "Guest mode", pulse: false };
     if (syncStatus === "saving") return { color: "var(--accent-sec1)", label: "Saving", pulse: true };
     if (syncStatus === "error") return { color: "var(--accent-danger)", label: "Sync error", pulse: false };
     if (syncStatus === "unconfigured") return { color: "var(--accent-partb)", label: "Local mode", pulse: false };
@@ -138,7 +143,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             className="text-[13px] font-bold tracking-tight"
             style={{ color: "var(--text-primary)" }}
           >
-            NSCT 2027
+            Nisaab360
           </span>
           <span
             className="rounded px-1.5 py-0.5 font-mono text-[10px] font-medium"
@@ -147,7 +152,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               color: "var(--text-muted)",
             }}
           >
-            CS
+            NSCT &apos;27
           </span>
         </Link>
         <button
@@ -384,7 +389,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         className="shrink-0 space-y-2 px-3 py-2.5"
         style={{ borderTop: "1px solid var(--border-subtle)" }}
       >
-        {user && (
+        {user ? (
           <div className="flex items-center justify-between gap-2">
             <div className="min-w-0 leading-tight">
               <div
@@ -415,6 +420,29 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               <span>Log out</span>
             </button>
           </div>
+        ) : (
+          <div className="space-y-1.5">
+            <div
+              className="text-[10.5px] leading-snug"
+              style={{ color: "var(--text-muted)" }}
+            >
+              Temporary login · No personal info stored
+            </div>
+            <button
+              type="button"
+              onClick={() => {
+                setMobileOpen(false);
+                openAuthModal("create");
+              }}
+              className="pressable flex h-8 w-full items-center justify-center rounded-md text-[11.5px] font-medium"
+              style={{
+                backgroundColor: "var(--text-primary)",
+                color: "var(--bg-surface)",
+              }}
+            >
+              Sign in to save
+            </button>
+          </div>
         )}
 
         <div className="flex items-center justify-between gap-1">
@@ -430,26 +458,24 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           </div>
 
           <div className="flex items-center gap-1">
-            <button
-              type="button"
-              onClick={() => setResetOpen(true)}
-              title="Reset progress"
-              aria-label="Reset progress"
-              className="flex h-7 w-7 items-center justify-center rounded-md transition-colors hover:bg-[var(--bg-subtle)]"
-              style={{ color: "var(--text-muted)" }}
-            >
-              <RotateCcw className="h-3.5 w-3.5" />
-            </button>
+            {user && (
+              <button
+                type="button"
+                onClick={() => setResetOpen(true)}
+                title="Reset progress"
+                aria-label="Reset progress"
+                className="flex h-7 w-7 items-center justify-center rounded-md transition-colors hover:bg-[var(--bg-subtle)]"
+                style={{ color: "var(--text-muted)" }}
+              >
+                <RotateCcw className="h-3.5 w-3.5" />
+              </button>
+            )}
             <ThemeToggle compact />
           </div>
         </div>
       </div>
     </div>
   );
-
-  if (!user) {
-    return <ProfileGate />;
-  }
 
   return (
     <div
@@ -591,6 +617,42 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         )}
 
         <main className="mx-auto w-full max-w-4xl flex-1 px-4 py-7 sm:px-8 lg:py-10">
+          {!user && (
+            <div className="hairline-panel mb-6 flex flex-col gap-2.5 rounded-xl px-3.5 py-2.5 text-xs sm:flex-row sm:items-center sm:justify-between">
+              <span
+                className="leading-snug"
+                style={{ color: "var(--text-secondary)" }}
+              >
+                Browsing freely — create a{" "}
+                <strong style={{ color: "var(--text-primary)" }}>
+                  temporary study profile
+                </strong>{" "}
+                (nickname + PIN only; no email or personal info stored) to save
+                progress.
+              </span>
+              <div className="flex shrink-0 items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => openAuthModal("login")}
+                  className="pressable rounded-md px-2.5 py-1 text-[11.5px] font-medium transition-colors hover:bg-[var(--bg-subtle)]"
+                  style={{ color: "var(--text-secondary)" }}
+                >
+                  Sign in
+                </button>
+                <button
+                  type="button"
+                  onClick={() => openAuthModal("create")}
+                  className="pressable rounded-md px-2.5 py-1 text-[11.5px] font-medium"
+                  style={{
+                    backgroundColor: "var(--text-primary)",
+                    color: "var(--bg-surface)",
+                  }}
+                >
+                  Save progress
+                </button>
+              </div>
+            </div>
+          )}
           {children}
         </main>
       </div>
@@ -602,6 +664,11 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       <ResetProgressModal
         open={resetOpen}
         onClose={() => setResetOpen(false)}
+      />
+      <ProfileGate
+        open={authModalOpen}
+        initialMode={authModalMode}
+        onClose={closeAuthModal}
       />
       <SetPinModal />
     </div>

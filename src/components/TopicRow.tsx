@@ -30,8 +30,15 @@ export function TopicRow({
   onFocus,
   externalNoteSignal = 0,
 }: TopicRowProps) {
-  const { isCompleted, toggleTopic, getNote, updateNote, getVideoDetails } =
-    useStudyProgress();
+  const {
+    user,
+    openAuthModal,
+    isCompleted,
+    toggleTopic,
+    getNote,
+    updateNote,
+    getVideoDetails,
+  } = useStudyProgress();
 
   const checked = isCompleted(topic.topicId);
   const note = getNote(topic.topicId);
@@ -263,7 +270,13 @@ export function TopicRow({
 
           <button
             type="button"
-            onClick={() => setNoteOpen((v) => !v)}
+            onClick={() => {
+              if (!user) {
+                openAuthModal("create");
+                return;
+              }
+              setNoteOpen((v) => !v);
+            }}
             aria-expanded={noteOpen}
             aria-label="Toggle optional short note"
             title={note ? "Edit note" : "Add short note"}

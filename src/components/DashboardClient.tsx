@@ -2,13 +2,14 @@
 
 import React, { useMemo, useState } from "react";
 import Link from "next/link";
-import { ArrowRight, Check, ChevronRight, Play } from "lucide-react";
+import { ArrowRight, Check, ChevronRight, ExternalLink, Play } from "lucide-react";
 import {
   PART_B_SUBJECT,
   SECTION_1_SUBJECTS,
   SECTION_2_SUBJECTS,
   TECHNICAL_SUBJECTS,
 } from "@/data/syllabus";
+import { HOME_FAQS, OFFICIAL_HEC_PDF_URL } from "@/lib/site";
 import type { SubjectDefinition } from "@/types/syllabus";
 import { useStudyProgress } from "@/components/StudyProgressProvider";
 
@@ -190,7 +191,7 @@ export function DashboardClient({ videoLinks }: DashboardClientProps) {
                 className="font-mono text-[11px] font-medium uppercase tracking-wider"
                 style={{ color: "var(--text-muted)" }}
               >
-                HEC NSCT 2027 · BS CS
+                Nisaab360 · HEC NSCT 2027 · BS CS
               </span>
               <Link
                 href="/race"
@@ -544,6 +545,53 @@ export function DashboardClient({ videoLinks }: DashboardClientProps) {
             style={{ color: "var(--text-muted)" }}
           />
         </Link>
+      </section>
+
+      {/* HEC NSCT 2027 Exam Guide & FAQ (always visible in SSR HTML) */}
+      <section
+        id="nsct-faq"
+        className="hairline-panel overflow-hidden rounded-xl"
+      >
+        <div className="flex flex-wrap items-center justify-between gap-2 px-4 py-3">
+          <h2
+            className="text-xs font-semibold"
+            style={{ color: "var(--text-primary)" }}
+          >
+            HEC NSCT 2027 Guide &amp; FAQ
+          </h2>
+          <a
+            href={OFFICIAL_HEC_PDF_URL}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="inline-flex items-center gap-1 font-mono text-[11px] transition-colors hover:text-[var(--text-primary)] hover:underline"
+            style={{ color: "var(--text-muted)" }}
+          >
+            Official HEC PDF
+            <ExternalLink className="h-3 w-3" />
+          </a>
+        </div>
+        <div>
+          {HOME_FAQS.map((faq) => (
+            <div
+              key={faq.question}
+              className="space-y-1 px-4 py-3.5 text-xs"
+              style={{ borderTop: "1px solid var(--border-subtle)" }}
+            >
+              <h3
+                className="font-semibold leading-snug"
+                style={{ color: "var(--text-primary)" }}
+              >
+                {faq.question}
+              </h3>
+              <p
+                className="leading-relaxed"
+                style={{ color: "var(--text-secondary)" }}
+              >
+                {faq.answer}
+              </p>
+            </div>
+          ))}
+        </div>
       </section>
 
       {/* Quiet 1-line exam note */}

@@ -28,9 +28,9 @@ export function SubjectChecklistClient({
   prevSubject,
   nextSubject,
 }: SubjectChecklistClientProps) {
-  const { stats, isCompleted, toggleTopic, resetProgress } = useStudyProgress();
+  const { user, stats, isCompleted, toggleTopic, resetProgress } =
+    useStudyProgress();
   const [filter, setFilter] = useState<FilterMode>("all");
-  const [outlineOpen, setOutlineOpen] = useState(false);
   const [resetConfirmOpen, setResetConfirmOpen] = useState(false);
   const [resetting, setResetting] = useState(false);
   const [collapsedGroups, setCollapsedGroups] = useState<Record<string, boolean>>({});
@@ -228,23 +228,24 @@ export function SubjectChecklistClient({
         </div>
 
         <div className="flex items-center gap-1">
-          <button
-            type="button"
-            onClick={() => setOutlineOpen((v) => !v)}
+          <a
+            href="#official-outline"
             className="pressable rounded-md px-2.5 py-1 text-xs font-medium transition-colors hover:bg-[var(--bg-subtle)]"
-            style={{ color: outlineOpen ? "var(--text-primary)" : "var(--text-muted)" }}
-          >
-            Outline &amp; CLOs
-          </button>
-          <button
-            type="button"
-            onClick={() => setResetConfirmOpen((v) => !v)}
-            className="pressable inline-flex items-center gap-1 rounded-md px-2 py-1 text-xs font-medium transition-colors hover:bg-[var(--bg-subtle)]"
             style={{ color: "var(--text-muted)" }}
           >
-            <RotateCcw className="h-3 w-3" />
-            <span className="hidden sm:inline">Reset</span>
-          </button>
+            Outline &amp; CLOs
+          </a>
+          {user && (
+            <button
+              type="button"
+              onClick={() => setResetConfirmOpen((v) => !v)}
+              className="pressable inline-flex items-center gap-1 rounded-md px-2 py-1 text-xs font-medium transition-colors hover:bg-[var(--bg-subtle)]"
+              style={{ color: "var(--text-muted)" }}
+            >
+              <RotateCcw className="h-3 w-3" />
+              <span className="hidden sm:inline">Reset</span>
+            </button>
+          )}
         </div>
       </div>
 
@@ -284,31 +285,6 @@ export function SubjectChecklistClient({
             >
               {resetting ? "Resetting…" : "Confirm"}
             </button>
-          </div>
-        </div>
-      )}
-
-      {/* Collapsible Official HEC Outline */}
-      {outlineOpen && (
-        <div
-          className="hairline-panel fade-slide-in space-y-3 rounded-xl p-4 text-xs"
-          style={{ color: "var(--text-secondary)" }}
-        >
-          <div>
-            <div className="mb-1 font-semibold" style={{ color: "var(--text-primary)" }}>
-              Verbatim HEC NSCT 2027 Outline
-            </div>
-            <p className="leading-relaxed">{subject.officialOutline}</p>
-          </div>
-          <div>
-            <div className="mb-1 font-semibold" style={{ color: "var(--text-primary)" }}>
-              Course Learning Outcomes (CLOs)
-            </div>
-            <ul className="list-disc space-y-1 pl-4">
-              {subject.clos.map((clo) => (
-                <li key={clo}>{clo}</li>
-              ))}
-            </ul>
           </div>
         </div>
       )}
@@ -405,6 +381,53 @@ export function SubjectChecklistClient({
           </div>
         )}
       </div>
+
+      {/* Always-visible Official HEC NSCT 2027 Outline, Prerequisites & CLOs (SSR HTML for students & Google) */}
+      <section
+        id="official-outline"
+        className="hairline-panel scroll-mt-24 space-y-4 rounded-xl p-5 text-xs"
+        style={{ color: "var(--text-secondary)" }}
+      >
+        <div className="flex flex-wrap items-baseline justify-between gap-2">
+          <h2
+            className="text-sm font-semibold tracking-tight"
+            style={{ color: "var(--text-primary)" }}
+          >
+            Official HEC NSCT 2027 Outline — {subject.name}
+          </h2>
+          <span
+            className="font-mono text-[11px]"
+            style={{ color: "var(--text-muted)" }}
+          >
+            Cr {subject.creditHours} · Prereq: {subject.prerequisites} · PDF p.
+            {subject.pdfPage}
+          </span>
+        </div>
+
+        <div>
+          <h3
+            className="mb-1 text-[11.5px] font-semibold uppercase tracking-wide"
+            style={{ color: "var(--text-muted)" }}
+          >
+            Verbatim Course Outline
+          </h3>
+          <p className="leading-relaxed">{subject.officialOutline}</p>
+        </div>
+
+        <div>
+          <h3
+            className="mb-1 text-[11.5px] font-semibold uppercase tracking-wide"
+            style={{ color: "var(--text-muted)" }}
+          >
+            Course Learning Outcomes (CLOs)
+          </h3>
+          <ul className="list-disc space-y-1 pl-4 leading-relaxed">
+            {subject.clos.map((clo) => (
+              <li key={clo}>{clo}</li>
+            ))}
+          </ul>
+        </div>
+      </section>
 
       {/* Footer Nav + Desktop Keyboard Shortcut Hint */}
       <div className="flex flex-col gap-4 pt-2 sm:flex-row sm:items-center sm:justify-between">
