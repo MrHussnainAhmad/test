@@ -45,7 +45,7 @@ export function PdfViewerClient() {
           className="inline-flex items-center gap-1.5 transition-colors hover:text-[var(--text-primary)]"
         >
           <ArrowLeft className="h-3.5 w-3.5" />
-          Back to Nisaab360
+          Back to Overview
         </Link>
         <span className="font-mono text-[11px]">76 pages · Hosted locally</span>
       </div>

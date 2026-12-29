@@ -95,7 +95,7 @@ export function LandingClient() {
               className="text-sm font-bold tracking-tight"
               style={{ color: "var(--text-primary)" }}
             >
-              Nisaab360
+              NSCT 2027
             </span>
             <span
               className="rounded px-1.5 py-0.5 font-mono text-[10px] font-medium"
@@ -104,7 +104,7 @@ export function LandingClient() {
                 color: "var(--text-muted)",
               }}
             >
-              NSCT &apos;27
+              CS
             </span>
           </Link>
 
@@ -187,7 +187,7 @@ export function LandingClient() {
             Every official HEC topic and verbatim outline for BS Computer
             Science, the full 76-page specification PDF hosted right here, the
             Part B prompt-writing rubric, and short YouTube revision videos that
-            play inside Nisaab360.
+            play right inside the site.
           </p>
 
           <div className="flex flex-wrap items-center gap-2.5 pt-2">
@@ -298,7 +298,7 @@ export function LandingClient() {
                 style={{ color: "var(--text-secondary)" }}
               >
                 Click any subject to read its verbatim HEC outline, CLOs, topic
-                checklist, and play revision videos inside Nisaab360.
+                checklist, and play revision videos right here.
               </p>
             </div>
             <span
@@ -407,13 +407,13 @@ export function LandingClient() {
                 style={{ color: "var(--text-muted)" }}
               >
                 <FileText className="h-3.5 w-3.5" />
-                Hosted on Nisaab360
+                Hosted locally
               </div>
               <h2
                 className="text-base font-semibold tracking-tight"
                 style={{ color: "var(--text-primary)" }}
               >
-                Official HEC PDF right on Nisaab360
+                Official HEC PDF right on this site
               </h2>
               <p
                 className="text-xs leading-relaxed"
@@ -490,7 +490,7 @@ export function LandingClient() {
         >
           <div className="space-y-1">
             <div className="font-semibold" style={{ color: "var(--text-primary)" }}>
-              Nisaab360 · nisaab360.app
+              NSCT 2027 Study Studio · BS CS
             </div>
             <div className="font-mono text-[11px]">
               Part A: 2h · ~50–70 MCQs · No negative marking · No calculators ·

@@ -5,7 +5,7 @@ import { PdfViewerClient } from "@/components/PdfViewerClient";
 
 const title = "Official HEC NSCT 2027 Syllabus PDF (BS CS)";
 const description =
-  "Read and download the complete 76-page official HEC NSCT 2027 Framework, Design and Specification PDF directly on Nisaab360 — jump straight to any CS subject page.";
+  "Read and download the complete 76-page official HEC NSCT 2027 Framework, Design and Specification PDF directly online — jump straight to any CS subject page.";
 
 export const metadata: Metadata = {
   title,

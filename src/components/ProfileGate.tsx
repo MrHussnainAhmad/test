@@ -162,7 +162,7 @@ export function ProfileGate({
           className="font-mono text-[11px] font-medium uppercase tracking-wider"
           style={{ color: "var(--text-muted)" }}
         >
-          Nisaab360 · HEC NSCT 2027
+          NSCT 2027 · BS CS
         </p>
         {isModal && (
           <button

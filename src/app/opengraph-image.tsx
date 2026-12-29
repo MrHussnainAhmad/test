@@ -1,7 +1,7 @@
 import { ImageResponse } from "next/og";
 
 export const alt =
-  "Nisaab360 — HEC NSCT 2027 Syllabus, Outlines & Study Checklist (BS CS)";
+  "NSCT 2027 Study Studio — HEC NSCT 2027 Syllabus, Outlines & Checklist (BS CS)";
 export const size = { width: 1200, height: 630 };
 export const contentType = "image/png";
 
@@ -61,7 +61,7 @@ export default function OpenGraphImage() {
                 color: "#f4f4f5",
               }}
             >
-              Nisaab360
+              NSCT 2027 Study Studio
             </span>
           </div>
           <span

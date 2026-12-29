@@ -205,7 +205,7 @@ export function DashboardClient({ videoLinks }: DashboardClientProps) {
                 className="font-mono text-[11px] font-medium uppercase tracking-wider"
                 style={{ color: "var(--text-muted)" }}
               >
-                Nisaab360 · HEC NSCT 2027 · BS CS
+                HEC NSCT 2027 · BS CS
               </span>
               <Link
                 href="/race"

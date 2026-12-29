@@ -84,7 +84,7 @@ export default function FaqPage() {
           className="inline-flex items-center gap-1.5 transition-colors hover:text-[var(--text-primary)]"
         >
           <ArrowLeft className="h-3.5 w-3.5" />
-          Back to Nisaab360
+          Back to Overview
         </Link>
         <Link
           href="/syllabus-pdf"
@@ -111,7 +111,7 @@ export default function FaqPage() {
         </h1>
         <p className="text-xs sm:text-sm" style={{ color: "var(--text-secondary)" }}>
           Straight answers on the exam pattern, subject weightages, official
-          syllabus PDF, Part B prompt-writing rubric, and Nisaab360 privacy.
+          syllabus PDF, Part B prompt-writing rubric, and account privacy.
         </p>
       </header>
 

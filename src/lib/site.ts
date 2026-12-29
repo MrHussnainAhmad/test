@@ -1,13 +1,13 @@
-export const SITE_NAME = "Nisaab360";
+export const SITE_NAME = "NSCT 2027 Study Studio";
 export const SITE_URL = (
   process.env.NEXT_PUBLIC_SITE_URL || "https://nisaab360.app"
 ).replace(/\/+$/, "");
 
 export const SITE_TITLE =
-  "Nisaab360 — HEC NSCT 2027 Syllabus, Outlines & Study Checklist (BS CS)";
+  "NSCT 2027 Study Studio — HEC NSCT 2027 Syllabus, Outlines & Checklist (BS CS)";
 
 export const SITE_DESCRIPTION =
-  "Free HEC NSCT 2027 BS Computer Science preparation on Nisaab360: complete official HEC syllabus outlines for all 13 subjects, embedded official PDF, Part B prompt-writing rubric, and in-app revision videos.";
+  "Free HEC NSCT 2027 BS Computer Science preparation: complete official HEC syllabus outlines for all 13 subjects, embedded official PDF, Part B prompt-writing rubric, and in-app revision videos.";
 
 export const LOCAL_PDF_PATH = "/docs/hec-nsct-2027-syllabus.pdf";
 
@@ -26,7 +26,7 @@ export const SITE_KEYWORDS = [
   "HEC NSCT 2027 PDF",
   "NSCT Part B prompt writing",
   "NSCT computer science syllabus",
-  "Nisaab360",
+  "NSCT 2027 Study Studio",
 ];
 
 export interface FaqItem {
@@ -65,25 +65,25 @@ export const NSCT_FAQS: FaqItem[] = [
   {
     question: "Where can I read or download the official HEC NSCT 2027 PDF?",
     answer:
-      "You can read and download the complete 76-page official HEC NSCT 2027 Framework, Design and Specification PDF directly inside Nisaab360 on the Syllabus PDF page (/syllabus-pdf), with quick-jump buttons to each subject's exact page.",
+      "You can read and download the complete 76-page official HEC NSCT 2027 Framework, Design and Specification PDF directly inside this site on the Syllabus PDF page (/syllabus-pdf), with quick-jump buttons to each subject's exact page.",
   },
   {
     question:
-      "Are the subject outlines on Nisaab360 accurate to the official HEC PDF?",
+      "Are the subject outlines on NSCT 2027 Study Studio accurate to the official HEC PDF?",
     answer:
-      "Yes. All 13 technical subjects, 252 technical topics, 10 Part B items, credit hours, prerequisites, CLOs, and verbatim syllabus outlines on Nisaab360 are taken directly from the official HEC NSCT 2027 PDF without unofficial additions.",
+      "Yes. All 13 technical subjects, 252 technical topics, 10 Part B items, credit hours, prerequisites, CLOs, and verbatim syllabus outlines here are taken directly from the official HEC NSCT 2027 PDF without unofficial additions.",
   },
   {
     question:
-      "Do I need to sign up, and does Nisaab360 store personal information?",
+      "Do I need to sign up, and does this site store personal information?",
     answer:
       "No. You can browse the landing page, all 13 subject outlines, the embedded official PDF, Part B rubric, FAQs, and revision videos freely without logging in. Sign-in is optional and temporary for your study progress only — just a chosen display name, username, and 4–8 digit PIN. No email, phone number, or personal information is collected or stored.",
   },
   {
     question:
-      "Do I have to leave Nisaab360 to watch topic revision videos?",
+      "Do I have to leave this site to watch topic revision videos?",
     answer:
-      "No. Clicking Watch beside any topic opens an embedded privacy-enhanced YouTube player modal right inside Nisaab360 so you can revise, mark the topic complete, and move to the next topic without leaving the page. A fallback link to YouTube is also included if an uploader disables embedding.",
+      "No. Clicking Watch beside any topic opens an embedded privacy-enhanced YouTube player modal right inside the page so you can revise, mark the topic complete, and move to the next topic without leaving. A fallback link to YouTube is also included if an uploader disables embedding.",
   },
   {
     question: "How does the Study Race leaderboard protect my privacy?",

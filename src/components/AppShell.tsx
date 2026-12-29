@@ -115,13 +115,13 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   }, []);
 
   const mobileTitle = (() => {
-    if (pathname === "/") return "Nisaab360";
+    if (pathname === "/") return "NSCT 2027";
     if (pathname === "/syllabus-pdf") return "Syllabus PDF";
     if (pathname === "/faq") return "FAQs";
     if (pathname === "/race") return "Study Race";
     if (pathname === "/part-b") return "Part B";
     const slug = pathname.split("/subjects/")[1];
-    return slug ? (SUBJECT_BY_SLUG[slug]?.shortName ?? "Subject") : "Nisaab360";
+    return slug ? (SUBJECT_BY_SLUG[slug]?.shortName ?? "Subject") : "NSCT 2027";
   })();
 
   const syncDot = (() => {
@@ -148,7 +148,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             className="text-[13px] font-bold tracking-tight"
             style={{ color: "var(--text-primary)" }}
           >
-            Nisaab360
+            NSCT 2027
           </span>
           <span
             className="rounded px-1.5 py-0.5 font-mono text-[10px] font-medium"
@@ -157,7 +157,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               color: "var(--text-muted)",
             }}
           >
-            NSCT &apos;27
+            CS
           </span>
         </Link>
         <button
