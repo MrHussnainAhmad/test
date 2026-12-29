@@ -11,7 +11,9 @@ import { HomeSwitchClient } from "@/components/HomeSwitchClient";
 import type { DashboardVideoInfo } from "@/components/DashboardClient";
 
 export const metadata: Metadata = {
-  title: SITE_TITLE,
+  title: {
+    absolute: SITE_TITLE,
+  },
   description: SITE_DESCRIPTION,
   alternates: {
     canonical: "/",

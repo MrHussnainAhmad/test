@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { TECHNICAL_SUBJECTS, getSubjectBySlug } from "@/data/syllabus";
-import { SITE_NAME, SITE_URL } from "@/lib/site";
+import { OG_IMAGE, SITE_NAME, SITE_URL } from "@/lib/site";
 import { getVideoSummaryMap } from "@/lib/videos-data";
 import { SubjectChecklistClient } from "@/components/SubjectChecklistClient";
 
@@ -47,11 +47,13 @@ export async function generateMetadata({
       title: `${title} | ${SITE_NAME}`,
       description,
       siteName: SITE_NAME,
+      images: [OG_IMAGE],
     },
     twitter: {
       card: "summary_large_image",
       title: `${title} | ${SITE_NAME}`,
       description,
+      images: [OG_IMAGE.url],
     },
   };
 }

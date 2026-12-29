@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { ArrowLeft, ArrowRight, FileText, HelpCircle } from "lucide-react";
-import { NSCT_FAQS, SITE_NAME, SITE_URL } from "@/lib/site";
+import { NSCT_FAQS, OG_IMAGE, SITE_NAME, SITE_URL } from "@/lib/site";
 
 const title = "HEC NSCT 2027 FAQs — Syllabus, Weightage, Part B & Prep Guide";
 const description =
@@ -27,6 +27,13 @@ export const metadata: Metadata = {
     title: `${title} | ${SITE_NAME}`,
     description,
     siteName: SITE_NAME,
+    images: [OG_IMAGE],
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: `${title} | ${SITE_NAME}`,
+    description,
+    images: [OG_IMAGE.url],
   },
 };
 

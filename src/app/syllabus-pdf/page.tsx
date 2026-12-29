@@ -1,6 +1,6 @@
 import React, { Suspense } from "react";
 import type { Metadata } from "next";
-import { LOCAL_PDF_PATH, SITE_NAME, SITE_URL } from "@/lib/site";
+import { LOCAL_PDF_PATH, OG_IMAGE, SITE_NAME, SITE_URL } from "@/lib/site";
 import { PdfViewerClient } from "@/components/PdfViewerClient";
 
 const title = "Official HEC NSCT 2027 Syllabus PDF (BS CS)";
@@ -26,6 +26,13 @@ export const metadata: Metadata = {
     title: `${title} | ${SITE_NAME}`,
     description,
     siteName: SITE_NAME,
+    images: [OG_IMAGE],
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: `${title} | ${SITE_NAME}`,
+    description,
+    images: [OG_IMAGE.url],
   },
 };
 

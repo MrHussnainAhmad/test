@@ -1,6 +1,6 @@
 import type { MetadataRoute } from "next";
 import { TECHNICAL_SUBJECTS } from "@/data/syllabus";
-import { SITE_URL } from "@/lib/site";
+import { LOCAL_PDF_PATH, SITE_URL } from "@/lib/site";
 
 export default function sitemap(): MetadataRoute.Sitemap {
   const lastModified = new Date();
@@ -26,6 +26,12 @@ export default function sitemap(): MetadataRoute.Sitemap {
       lastModified,
       changeFrequency: "monthly",
       priority: 0.9,
+    },
+    {
+      url: `${SITE_URL}${LOCAL_PDF_PATH}`,
+      lastModified,
+      changeFrequency: "monthly",
+      priority: 0.85,
     },
     {
       url: `${SITE_URL}/faq`,
