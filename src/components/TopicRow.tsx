@@ -11,6 +11,7 @@ import {
 } from "lucide-react";
 import type { TopicItem, VideoRecord, VideoSummary } from "@/types/syllabus";
 import { getTopicSearchKeywords } from "@/lib/topic-keywords";
+import { preloadVideoThumbnail } from "@/lib/video-preload";
 import { useStudyProgress } from "@/components/StudyProgressProvider";
 
 interface TopicRowProps {
@@ -222,6 +223,10 @@ export function TopicRow({
               {videoSummary.videoId ? (
                 <button
                   type="button"
+                  onPointerEnter={() =>
+                    preloadVideoThumbnail(videoSummary.videoId!)
+                  }
+                  onFocus={() => preloadVideoThumbnail(videoSummary.videoId!)}
                   onClick={() =>
                     openVideoPlayer({
                       topicId: topic.topicId,

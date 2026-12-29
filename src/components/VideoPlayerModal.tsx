@@ -1,12 +1,17 @@
 "use client";
 
-import React, { useEffect } from "react";
-import { Check, ExternalLink, X } from "lucide-react";
+import React, { useEffect, useState } from "react";
+import { Check, ExternalLink, Loader2, X } from "lucide-react";
 import { useStudyProgress } from "@/components/StudyProgressProvider";
 
 export function VideoPlayerModal() {
   const { activeVideo, closeVideoPlayer, isCompleted, toggleTopic } =
     useStudyProgress();
+  const [iframeLoaded, setIframeLoaded] = useState(false);
+
+  useEffect(() => {
+    setIframeLoaded(false);
+  }, [activeVideo?.videoId]);
 
   useEffect(() => {
     if (!activeVideo) return;
@@ -22,7 +27,9 @@ export function VideoPlayerModal() {
   if (!activeVideo) return null;
 
   const checked = isCompleted(activeVideo.topicId);
-  const embedSrc = `https://www.youtube-nocookie.com/embed/${encodeURIComponent(activeVideo.videoId)}?autoplay=1&rel=0&modestbranding=1`;
+  const encodedId = encodeURIComponent(activeVideo.videoId);
+  const embedSrc = `https://www.youtube.com/embed/${encodedId}?autoplay=1&rel=0&playsinline=1`;
+  const thumbSrc = `https://i.ytimg.com/vi/${encodedId}/hqdefault.jpg`;
 
   return (
     <div
@@ -73,15 +80,35 @@ export function VideoPlayerModal() {
           </button>
         </div>
 
-        {/* On-demand 16:9 privacy-enhanced YouTube embed */}
-        <div className="relative aspect-video w-full bg-black">
+        {/* Instant thumbnail facade + eager cached youtube.com embed */}
+        <div className="relative aspect-video w-full overflow-hidden bg-black">
+          {!iframeLoaded && (
+            <>
+              <img
+                src={thumbSrc}
+                alt=""
+                aria-hidden="true"
+                className="absolute inset-0 h-full w-full object-cover opacity-80"
+              />
+              <div className="absolute inset-0 flex items-center justify-center bg-black/30">
+                <div className="inline-flex items-center gap-2 rounded-full bg-black/75 px-3.5 py-1.5 text-xs font-medium text-white backdrop-blur-sm">
+                  <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                  Starting video…
+                </div>
+              </div>
+            </>
+          )}
           <iframe
             key={activeVideo.videoId}
             src={embedSrc}
             title={activeVideo.title ?? activeVideo.topicTitle}
+            loading="eager"
+            onLoad={() => setIframeLoaded(true)}
             allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
             allowFullScreen
-            className="h-full w-full border-0"
+            className={`relative z-10 h-full w-full border-0 transition-opacity duration-200 ${
+              iframeLoaded ? "opacity-100" : "opacity-0"
+            }`}
           />
         </div>
 

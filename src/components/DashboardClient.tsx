@@ -10,6 +10,7 @@ import {
   TECHNICAL_SUBJECTS,
 } from "@/data/syllabus";
 import { getTopicSearchKeywords } from "@/lib/topic-keywords";
+import { preloadVideoThumbnail } from "@/lib/video-preload";
 import type { SubjectDefinition } from "@/types/syllabus";
 import { useStudyProgress } from "@/components/StudyProgressProvider";
 
@@ -366,6 +367,10 @@ export function DashboardClient({ videoLinks }: DashboardClientProps) {
             {upNext.video?.videoId && (
               <button
                 type="button"
+                onPointerEnter={() =>
+                  preloadVideoThumbnail(upNext.video!.videoId)
+                }
+                onFocus={() => preloadVideoThumbnail(upNext.video!.videoId)}
                 onClick={() =>
                   openVideoPlayer({
                     topicId: upNext.topic.topicId,
