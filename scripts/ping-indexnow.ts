@@ -1,7 +1,7 @@
 import { TECHNICAL_SUBJECTS } from "../src/data/syllabus";
 import { LOCAL_PDF_PATH, SITE_URL } from "../src/lib/site";
 
-const INDEXNOW_KEY = "41ee9788c1958e0f98261f526cc8c57c";
+const INDEXNOW_KEY = "f818cb95a93043f18ff131c49a3936e0";
 const host = new URL(SITE_URL).host;
 
 const urlList = [
